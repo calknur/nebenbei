@@ -1,0 +1,25 @@
+# adjectives. ~ = the bare form is safe too (not used as an adverb with another meaning)
+groß=big klein=small alt=old jung=young neu=new kurz=short lang=long hoch=high niedrig=low tief=deep breit=wide schmal=narrow
+dick=thick dünn=thin schnell=fast~ langsam=slow warm=warm kalt=cold heiß=hot kühl=cool nass=wet~ feucht=damp~
+trocken=dry hart=hard weich=soft hell=bright dunkel=dark schwarz=black~ weiß=white~ rot=red~ blau=blue~ grün=green~ gelb=yellow~ grau=grey~
+braun=brown~ rosa=pink~ violett=purple~ golden=golden~ silbern=silver~ bunt=colourful~ blass=pale~ bleich=pale~ schön=beautiful hübsch=pretty hässlich=ugly süß=sweet
+sauer=sour bitter=bitter salzig=salty scharf=sharp stumpf=blunt spitz=pointed glatt=smooth rau=rough rund=round eckig=angular flach=flat steil=steep
+krumm=crooked leer=empty~ voll=full sauber=clean schmutzig=dirty dreckig=dirty stark=strong schwach=weak mächtig=powerful kräftig=strong gesund=healthy krank=ill~
+müde=tired~ wach=awake hungrig=hungry~ durstig=thirsty~ tot=dead~ lebendig=alive~ blind=blind~ taub=deaf~ stumm=mute~ nackt=naked~ reich=rich arm=poor
+teuer=expensive billig=cheap wertvoll=valuable kostbar=precious gut=good schlecht=bad böse=evil freundlich=friendly nett=nice höflich=polite grausam=cruel brutal=brutal
+ehrlich=honest treu=faithful mutig=brave tapfer=brave feige=cowardly stolz=proud eitel=vain bescheiden=modest klug=clever dumm=stupid verrückt=crazy
+glücklich=happy unglücklich=unhappy traurig=sad fröhlich=cheerful lustig=funny zornig=angry wütend=angry ängstlich=anxious nervös=nervous ruhig=calm still=quiet laut=loud
+leise=quiet zufrieden=satisfied einsam=lonely eifersüchtig=jealous neugierig=curious geduldig=patient ungeduldig=impatient dankbar=grateful überrascht=surprised erstaunt=astonished verzweifelt=desperate verliebt=in_love~
+wichtig=important nötig=necessary notwendig=necessary möglich=possible unmöglich=impossible schwierig=difficult einfach=simple gefährlich=dangerous richtig=correct falsch=wrong wahr=true
+echt=real wirklich=real seltsam=strange merkwürdig=strange sonderbar=strange bekannt=well-known unbekannt=unknown berühmt=famous gewöhnlich=ordinary normal=normal besonder=special eigenartig=peculiar
+langweilig=boring interessant=interesting spannend=exciting wunderbar=wonderful herrlich=glorious prächtig=splendid furchtbar=terrible schrecklich=terrible entsetzlich=horrible fürchterlich=dreadful unheimlich=eerie geheim=secret
+geheimnisvoll=mysterious heilig=holy ewig=eternal frei=free offen=open geschlossen=closed gefangen=captive verboten=forbidden erlaubt=allowed fertig=finished bereit=ready kaputt=broken~ zerbrochen=broken
+gemeinsam=joint verschieden=different ähnlich=similar gleich=same letzt=last nächst=next erst=first zweit=second dritt=third viert=fourth fünft=fifth
+link=left recht=right ober=upper unter=lower inner=inner äußer=outer modern=modern uralt=ancient
+deutsch=German englisch=English französisch=French italienisch=Italian spanisch=Spanish russisch=Russian amerikanisch=American europäisch=European römisch=Roman griechisch=Greek jüdisch=Jewish christlich=Christian
+politisch=political öffentlich=public privat=private persönlich=personal menschlich=human männlich=male weiblich=female schwanger=pregnant~ verheiratet=married~ geschieden=divorced~ erwachsen=grown-up jugendlich=youthful
+hölzern=wooden eisern=iron gläsern=glass steinern=stone faul=lazy fleißig=hardworking schuldig=guilty unschuldig=innocent nützlich=useful nutzlos=useless sinnlos=pointless hilflos=helpless
+endlos=endless zahlreich=numerous riesig=huge gewaltig=enormous winzig=tiny locker=loose lose=loose nah=near fern=distant sichtbar=visible unsichtbar=invisible
+warmherzig=warm-hearted elegant=elegant blutig=bloody giftig=poisonous wild=wild zahm=tame sanft=gentle zart=delicate heftig=violent plötzlich=sudden vorsichtig=careful sorgfältig=careful
+schläfrig=sleepy betrunken=drunk~ nüchtern=sober barfuß=barefoot~ blond=blond~ kahl=bald~ schlank=slim zerrissen=torn verloren=lost vergangen=past zukünftig=future künftig=future
+unruhig=restless stürmisch=stormy sonnig=sunny neblig=foggy staubig=dusty sandig=sandy steinig=stony schattig=shady eisig=icy frisch=fresh roh=raw reif=ripe

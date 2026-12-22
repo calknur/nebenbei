@@ -1,0 +1,262 @@
+/* Nebenbei – the app: shelf, reading page, word card, practice, settings. */
+(async function () {
+  'use strict';
+  const $ = id => document.getElementById(id), html = document.documentElement;
+  const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+  const X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>';
+  const EAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h4l5 4v-13l-5 4zM16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11"/></svg>';
+
+  /* ---------- what is remembered on this device ---------- */
+  const S = Object.assign({ level: 1, pace: 14, ask: false, mode: 'choose', size: 19, theme: 'auto', words: {}, off: [], notes: [] }, (() => { try { return JSON.parse(localStorage.getItem('nebenbei')) || {}; } catch { return {}; } })());
+  const save = () => { try { localStorage.setItem('nebenbei', JSON.stringify(S)); } catch { /* private window */ } };
+  const mem = new Map();
+  const db = await new Promise(r => { try { const q = indexedDB.open('nebenbei', 1); q.onupgradeneeded = () => q.result.createObjectStore('books', { keyPath: 'id' }); q.onsuccess = () => r(q.result); q.onerror = q.onblocked = () => r(null); } catch { r(null); } });
+  const tx = (m, f) => new Promise((r, j) => { const q = f(db.transaction('books', m).objectStore('books')); q.onsuccess = () => r(q.result); q.onerror = () => j(q.error); });
+  const books = {
+    all: async () => { try { if (db) return await tx('readonly', s => s.getAll()); } catch { } return [...mem.values()]; },
+    get: async id => { try { if (db) return await tx('readonly', s => s.get(id)) || mem.get(id); } catch { } return mem.get(id); },
+    put: async b => { mem.set(b.id, b); try { if (db) await tx('readwrite', s => s.put(b)); } catch { } },
+    del: async id => { mem.delete(id); try { if (db) await tx('readwrite', s => s.delete(id)); } catch { } }
+  };
+
+  function theme() {
+    const dark = S.theme === 'auto' ? (html.dataset.theme ? html.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches) : S.theme === 'dark';
+    html.dataset.mode = dark ? 'dark' : 'light'; html.style.setProperty('--read', S.size + 'px');
+  }
+  theme(); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', theme);
+  new MutationObserver(theme).observe(html, { attributes: true, attributeFilter: ['data-theme'] });
+
+  const data = await (await fetch('words.de-en.json')).json(), W = NB.Weaver(data), words = W.words;
+  const key = id => words[id][0] + '|' + words[id][2], ids = new Map(words.map((w, i) => [w[0] + '|' + w[2], i]));
+  const sameEn = new Map(); words.forEach((w, i) => { const k = w[1].toLowerCase(); (sameEn.get(k) || sameEn.set(k, []).get(k)).push(i); });
+  const formsOf = id => Object.keys(data.forms).filter(f => data.forms[f].some(x => x[0] === id));
+
+  /* ---------- small helpers ---------- */
+  let toastT; const toast = m => { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, 3200); };
+  function speak(t) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'en-GB'; const v = speechSynthesis.getVoices().find(v => v.lang.replace('_', '-') === 'en-GB'); if (v) u.voice = v; u.rate = .9; speechSynthesis.speak(u); } catch { } }
+  const canSpeak = 'speechSynthesis' in window;
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const nDe = s => s.trim().toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/^(der|die|das|ein|eine) /, '');
+  const nEn = s => s.trim().toLowerCase().replace(/^(the|a|an|to) /, '').replace(/our/g, 'or').replace(/grey/g, 'gray').replace(/tre\b/g, 'ter').replace(/ise/g, 'ize').replace(/ll/g, 'l').replace(/-/g, ' ');
+  const okDe = (id, de, s) => [de, ...sameEn.get(words[id][1].toLowerCase()).flatMap(i => [words[i][0], ...formsOf(i)])].some(x => nDe(x) === nDe(s));
+  const okEn = (id, en, s) => [en, words[id][1]].some(x => nEn(x) === nEn(s));
+  function others(id, side) {               // three wrong answers of the same kind
+    const w = words[id], pool = words.map((x, i) => i).filter(i => i !== id && words[i][2] === w[2] && Math.abs(words[i][4] - w[4]) < 2 && words[i][1] !== w[1] && words[i][0].toLowerCase() !== w[0].toLowerCase());
+    return shuffle(pool).slice(0, 3).map(i => words[i][side]);
+  }
+  const rec = id => S.words[key(id)] || (S.words[key(id)] = { m: 0, g: 0, b: 0 });
+
+  /* ---------- paragraphs ---------- */
+  const BLOCK = 'P,H1,H2,H3,H4,H5,H6,LI,BLOCKQUOTE,DIV,SECTION,ARTICLE,TD,TH,FIGCAPTION,DT,DD,UL,OL,TABLE,FIGURE';
+  const paras = root => [...root.querySelectorAll('p,li,blockquote,div,section,article,td,th,figcaption,dt,dd')].filter(b => !b.querySelector(BLOCK) && b.textContent.trim());
+  function textOf(b) {
+    const w = document.createTreeWalker(b, 5), parts = []; let t = '', n;
+    while ((n = w.nextNode())) { if (n.nodeType === 3) { parts.push([n, t.length]); t += n.data; } else if (n.localName === 'br') t += '\n'; }
+    return { t, parts };
+  }
+  const dom = h => { const d = document.implementation.createHTMLDocument('').createElement('div'); d.innerHTML = h; return d; };
+
+  /* ---------- the reading plan of a book ---------- */
+  const sig = b => [data.v, words.length, S.level, S.pace, S.off.join(), b.base.length].join('/');
+  async function plan(b) {
+    if (b.sig === sig(b)) return;
+    const scans = []; let tok = 0, hit = 0;
+    for (const c of b.chapters) {
+      const s = paras(dom(c.html)).map(p => W.scan(textOf(p).t)); scans.push(s);
+      c.n = 0; for (const p of s) { c.n += p.count; hit += p.length; } tok += c.n;
+      await new Promise(r => setTimeout(r));
+    }
+    if (tok > 400 && hit / tok < .05) throw Object.assign(new Error('Dieses Buch scheint nicht auf Deutsch zu sein. Nebenbei mischt bisher nur Englisch in deutsche Bücher.'), { friendly: true });
+    b.intro = NB.plan(scans, { known: new Set(b.base.map(k => ids.get(k))), off: new Set(S.off.map(k => ids.get(k))), level: S.level, pace: S.pace, words });
+    b.sig = sig(b);
+  }
+  async function add(raw) {
+    const b = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), pos: [0, 0], done: {}, no: [], base: Object.keys(S.words).filter(k => ids.has(k)), ...raw };
+    if (!b.chapters.length) throw Object.assign(new Error('In dieser Datei steht kein Text.'), { friendly: true });
+    await plan(b); b.pos[0] = Math.max(0, b.chapters.findIndex(c => c.n > 150));   // skip cover and title page
+    await books.put(b); return b;
+  }
+
+  /* ---------- home ---------- */
+  const share = b => { let a = 0, t = 0; b.chapters.forEach((c, i) => { t += c.n || 1; if (i < b.pos[0]) a += c.n || 1; }); if (b.end) return 100; return Math.min(99, Math.round((a + (b.frac || 0) * (b.chapters[b.pos[0]]?.n || 0)) / t * 100)); };
+  async function home() {
+    document.title = 'Nebenbei'; $('read').hidden = true; $('home').hidden = false; hideCard(); closeDlg();
+    const list = (await books.all()).sort((a, b) => (b.at || 0) - (a.at || 0)); $('shelf').hidden = !list.length; $('books').textContent = '';
+    list.forEach(b => {
+      const li = el('li'), c = el('button', 'cover k' + ([...b.title].reduce((n, x) => n + x.charCodeAt(0), 0) % 3)), p = share(b);
+      c.append(el('i', '', b.author), el('b', '', b.title), el('u', '', p ? p + ' % gelesen' : 'Noch nicht begonnen'), el('s')); c.style.setProperty('--p', p + '%');
+      c.onclick = () => open(b.id);
+      const d = el('button', 'link', 'Entfernen'); d.onclick = async () => { if (d.dataset.sure) { await books.del(b.id); home(); } else { d.dataset.sure = 1; d.textContent = 'Wirklich entfernen?'; setTimeout(() => { delete d.dataset.sure; d.textContent = 'Entfernen'; }, 4000); } };
+      li.append(c, d); $('books').append(li);
+    });
+    mine(false);
+  }
+  function mine(full) {
+    const met = Object.entries(S.words).filter(([k, v]) => v.m && ids.has(k)).sort((a, b) => b[1].m - a[1].m), off = S.off.filter(k => ids.has(k));
+    $('mine').hidden = !(met.length || off.length || S.notes.length);
+    $('mineh').textContent = met.length ? `Deine ${met.length} Wörter` : 'Deine Wörter';
+    $('notes').hidden = !S.notes.length; $('notesay').textContent = S.notes.length === 1 ? 'Du hast ein Wort notiert, das nicht gepasst hat.' : `Du hast ${S.notes.length} Wörter notiert, die nicht gepasst haben.`;
+    $('words').textContent = '';
+    off.forEach(k => { const li = el('li'), b = el('button', '', 'Wieder auf Englisch'); b.onclick = () => { S.off = S.off.filter(x => x !== k); save(); mine(full); }; li.append(el('span', '', words[ids.get(k)][0]), b); $('words').append(li); });
+    (full ? met : met.slice(0, 24)).forEach(([k]) => { const w = words[ids.get(k)], li = el('li'), b = el('b', '', w[1]); b.lang = 'en-GB'; li.append(b, el('span', '', w[0])); $('words').append(li); });
+    $('more').hidden = full || met.length <= 24;
+  }
+  $('more').onclick = () => mine(true);
+  const noteText = () => S.notes.map(n => `${n.de} → ${n.en}\n   ${n.s}`).join('\n');
+  $('copy').onclick = async () => { try { await navigator.clipboard.writeText(noteText()); toast('Liste kopiert.'); } catch { const b = $('copybox'); b.hidden = false; b.value = noteText(); b.focus(); b.select(); } };
+  $('clear').onclick = () => { S.notes = []; save(); mine(false); };
+  const say = m => { $('msg').textContent = m || ''; $('msg').hidden = !m; };
+  async function take(get, btn) {
+    const old = btn.textContent; say(''); btn.textContent = 'Wird vorbereitet …';
+    try { const b = await add(await get()); await open(b.id); } catch (e) { console.error(e); say(e.friendly ? e.message : 'Die Datei lässt sich nicht öffnen. Versuch es mit einem EPUB ohne Kopierschutz oder einer TXT-Datei.'); }
+    btn.textContent = old;
+  }
+  $('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) take(() => NB.openBook(f), $('pick')); };
+  addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) take(() => NB.openBook(f), $('pick')); });
+  $('sample').onclick = async () => { const b = (await books.all()).find(b => b.sample); b ? open(b.id) : take(async () => Object.assign(await (await fetch('samples/verwandlung.json')).json(), { images: {}, sample: true }), $('sample')); };
+
+  /* ---------- reading ---------- */
+  let B = null, items = [], blocks = [], urls = [];
+  async function open(id) {
+    B = await books.get(id); if (!B) return home();
+    try { await plan(B); } catch (e) { say(e.message); return; }
+    B.at = Date.now(); await books.put(B);
+    $('home').hidden = true; $('read').hidden = false; document.title = B.title;
+    if (location.hash !== '#lesen') { try { history.pushState(null, '', '#lesen'); } catch { location.hash = 'lesen'; } }
+    show(B.pos[0], B.pos[1]);
+  }
+  addEventListener('popstate', () => { if (location.hash !== '#lesen' && !$('read').hidden) home(); });
+  $('back').onclick = () => { try { if (location.hash === '#lesen') history.replaceState(null, '', location.pathname + location.search); } catch { } home(); };
+
+  const mark = (node, a, b, make) => { const rest = node.splitText(a); rest.splitText(b - a); rest.replaceWith(make(rest.data)); };
+  function span(h, isNew) {
+    const s = el('span', 'en'); s.lang = 'en-GB'; s.tabIndex = 0; s.setAttribute('role', 'button'); s.dataset.id = h.id; s.dataset.de = h.de; s.dataset.en = h.en;
+    if (isNew) { const r = el('ruby', '', h.en), t = el('rt', '', h.de); t.lang = 'de'; r.append(t); s.append(r); } else s.textContent = h.en;
+    return s;
+  }
+  function show(ci, at) {
+    const c = B.chapters[ci]; hideCard(); urls.forEach(URL.revokeObjectURL); urls = []; items = [];
+    const page = $('page'); page.innerHTML = c.html;
+    page.querySelectorAll('img').forEach(i => { const b = B.images && B.images[i.dataset.k]; if (b) { const u = URL.createObjectURL(b); urls.push(u); i.src = u; } else i.remove(); });
+    blocks = paras(page);
+    blocks.forEach((p, pi) => {
+      const { t, parts } = textOf(p), news = new Set(), use = [];
+      for (const h of W.scan(t)) {
+        const n = B.intro[h.id]; if (!n || n[0] > ci || (n[0] === ci && n[1] > pi) || B.no.includes(`${ci}:${pi}:${h.n}`)) continue;
+        h.fresh = n[2] === 1 && n[0] === ci && n[1] === pi && !news.has(h.id); if (h.fresh) news.add(h.id);
+        h.born = n[2] === 1 && n[0] === ci; h.at = `${ci}:${pi}:${h.n}`; use.push(h);
+        let a = h.a, b = h.b; while (a > 0 && !(/[.!?…»“]\s$/.test(t.slice(Math.max(0, a - 2), a)) || t[a - 1] === '\n') && h.a - a < 170) a--; while (b < t.length && !/[.!?…\n]/.test(t[b]) && b - h.b < 130) b++;
+        h.s = [(a && h.a - a >= 170 ? '… ' : '') + t.slice(a, h.a), t.slice(h.b, b + 1) + (b - h.b >= 130 ? ' …' : '')]; items.push(h);
+      }
+      for (let k = use.length - 1; k >= 0; k--) { const h = use[k], q = parts.filter(x => x[1] <= h.a).pop(); if (q && h.b <= q[1] + q[0].data.length) mark(q[0], h.a - q[1], h.b - q[1], () => { const s = span(h, h.fresh); s.h = h; return s; }); }
+    });
+    $('where').textContent = c.title ? (B.chapters.length > 1 && /^([IVXLC]+|\d+)\.?$/.test(c.title) ? `${B.title}, ${c.title}` : c.title) : `${B.title}, Abschnitt ${ci + 1}`;
+    $('prev').disabled = !ci; $('next').textContent = ci + 1 < B.chapters.length ? 'Weiter' : 'Buch beenden';
+    const n = train(true); $('train').hidden = !n; $('train').textContent = n === 1 ? 'Ein Wort üben' : n + ' Wörter üben';
+    B.pos = [ci, at || 0];
+    const go = () => { if (at && blocks[at]) scrollTo(0, blocks[at].getBoundingClientRect().top + scrollY - 70); else scrollTo(0, 0); }; go(); if (document.fonts) document.fonts.ready.then(go);
+  }
+  let scT; addEventListener('scroll', () => {
+    if ($('read').hidden) return; clearTimeout(scT);
+    scT = setTimeout(() => { if ($('read').hidden || !B) return; let i = blocks.findIndex(b => b.getBoundingClientRect().bottom > 80); if (i < 0) i = blocks.length - 1; B.pos[1] = Math.max(0, i); B.frac = blocks.length ? i / blocks.length : 0; books.put(B); }, 400);
+  }, { passive: true });
+  function finish(ci) {                     // words of a chapter count as met once it has been read
+    if (B.done[ci]) return; B.done[ci] = 1;
+    const n = new Map(); items.forEach(h => n.set(h.id, (n.get(h.id) || 0) + 1)); n.forEach((c, id) => rec(id).m += c); save();
+  }
+  $('next').onclick = async () => { const ci = B.pos[0]; finish(ci); if (ci + 1 < B.chapters.length) { B.frac = 0; show(ci + 1); books.put(B); } else { B.end = 1; await books.put(B); toast('Zu Ende gelesen.'); $('back').click(); } };
+  $('prev').onclick = () => { B.frac = 0; show(B.pos[0] - 1); books.put(B); };
+
+  /* settings change: words already met stay, the rest of the book is planned again */
+  async function replan() {
+    save(); if (!B || $('read').hidden) return;
+    const [c, p] = B.pos, base = new Set(B.base); for (const id in B.intro) { const n = B.intro[id]; if (n[0] < c || (n[0] === c && n[1] <= p)) base.add(key(id)); }
+    B.base = [...base]; await plan(B); await books.put(B); show(c, p);
+  }
+
+  /* ---------- word card ---------- */
+  let on = null;
+  function hideCard() { $('card').hidden = true; if (on) on.classList.remove('on'); on = null; }
+  function head(box, h, close) {
+    const r = el('div', 'head'), l = el('div'), w = el('span', 'word', h.en); w.lang = 'en-GB'; l.append(w);
+    if (canSpeak) { const b = el('button', 'say2'); b.innerHTML = EAR; b.setAttribute('aria-label', 'Anhören'); b.onclick = () => speak(h.en); l.append(' ', b); }
+    const x = el('button', 'x'); x.innerHTML = X; x.setAttribute('aria-label', 'Schließen'); x.onclick = close; r.append(l, x); box.append(r);
+  }
+  function choices(box, right, wrong, done) {
+    const o = el('div', 'opts'); shuffle([right, ...wrong]).forEach(t => { const b = el('button', 'btn', t); b.onclick = () => { [...o.children].forEach(x => { x.disabled = true; if (x.textContent === right) x.classList.add('ok'); }); if (t !== right) b.classList.add('no'); done(t === right); }; o.append(b); }); box.append(o);
+  }
+  function typing(box, label, lang, test, done) {
+    const f = el('form', 'typ'), i = el('input'), b = el('button', 'btn main', 'Prüfen'); i.setAttribute('aria-label', label); i.placeholder = label; i.lang = lang; i.autocomplete = 'off'; i.autocapitalize = 'off'; i.spellcheck = false; i.setAttribute('autocorrect', 'off');
+    f.append(i, b); f.onsubmit = e => { e.preventDefault(); if (!i.value.trim() || i.disabled) return; i.disabled = b.disabled = true; done(test(i.value)); }; box.append(f); return i;
+  }
+  function meaning(box, h, live) {
+    const w = words[h.id], m = el('p', 'mean', h.de); if (w[0] !== h.de) { m.append(' ', el('small', '', '(' + w[0] + ')')); } box.append(m); if (!live) return;
+    const r = el('div', 'row'), a = el('button', 'link', 'Auf Deutsch lassen'), b = el('button', 'link', 'Passt hier nicht');
+    a.onclick = async () => { S.off.push(key(h.id)); toast(`»${w[0]}« bleibt ab jetzt deutsch.`); hideCard(); await replan(); };
+    b.onclick = () => { S.notes.push({ de: h.de, en: h.en, s: (h.s[0] + h.de + h.s[1]).trim() }); save(); B.no.push(h.at); books.put(B); on.replaceWith(h.de); on = null; hideCard(); toast('Notiert. Die Liste steht unter »Deine Wörter«.'); };
+    r.append(a, b); box.append(r);
+  }
+  function card(s) {
+    const h = s.h; hideCard(); on = s; s.classList.add('on'); const box = $('card'), live = !$('read').hidden; box.textContent = ''; box.hidden = false;
+    head(box, h, hideCard);
+    if (live && S.ask && !s.told) {
+      const done = ok => { s.told = 1; const r = rec(h.id); ok ? r.g++ : r.b++; save(); const v = el('p', 'verdict ' + (ok ? 'ok' : 'no'), ok ? 'Richtig.' : 'Nicht ganz.'); box.append(v); meaning(box, h, true); };
+      if (S.mode === 'choose') choices(box, words[h.id][0], others(h.id, 0), done); else typing(box, 'Was heißt das auf Deutsch?', 'de', v => okDe(h.id, h.de, v), done).focus();
+    } else meaning(box, h, live);
+    const r = s.getBoundingClientRect(), top = innerHeight - box.offsetHeight; if (r.bottom > top - 12) scrollBy({ top: r.bottom - top + 60, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+  }
+  document.addEventListener('click', e => { const s = e.target.closest('.en'); if (s) return s === on ? hideCard() : card(s); if (!$('card').hidden && !$('card').contains(e.target) && e.target.isConnected) hideCard(); });
+  document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('en')) { e.preventDefault(); card(e.target); } if (e.key === 'Escape') { $('dlg').hidden ? hideCard() : closeDlg(); } });
+
+  /* ---------- dialogs ---------- */
+  let back = null;
+  function dlg(title) {
+    hideCard(); const d = $('dlg'); if (d.hidden) back = document.activeElement; d.textContent = ''; const h = el('div', 'head'), x = el('button', 'x'); x.innerHTML = X; x.setAttribute('aria-label', 'Schließen'); x.onclick = closeDlg; h.append(el('h2', '', title), x); d.append(h);
+    d.setAttribute('aria-label', title); d.hidden = $('veil').hidden = false; d.scrollTop = 0; x.focus({ preventScroll: true }); return d;
+  }
+  function closeDlg() { $('dlg').hidden = $('veil').hidden = true; if (back && back.isConnected) back.focus({ preventScroll: true }); back = null; }
+  $('veil').onclick = closeDlg;
+  $('toc').onclick = () => { const d = dlg(B.title), l = el('div', 'list'); B.chapters.forEach((c, i) => { const b = el('button', '', c.title || `Abschnitt ${i + 1}`); if (i === B.pos[0]) b.setAttribute('aria-current', 'true'); b.onclick = () => { closeDlg(); B.frac = 0; show(i); books.put(B); }; l.append(b); }); d.append(l); l.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' }); };
+
+  function seg(d, title, opts, get, set, hint) {
+    const f = el('fieldset'), s = el('div', 'seg'); f.append(el('legend', '', title), s);
+    opts.forEach(([v, t]) => { const b = el('button', '', t); b.setAttribute('aria-pressed', get() === v); b.onclick = async () => { [...s.children].forEach(x => x.setAttribute('aria-pressed', x === b)); await set(v); }; s.append(b); });
+    if (hint) f.append(el('p', 'hint', hint)); d.append(f);
+  }
+  $('set').onclick = () => {
+    const d = dlg('Einstellungen');
+    seg(d, 'Dein Englisch', [[1, 'Anfang'], [2, 'Grundlagen'], [3, 'Gut']], () => S.level, v => { S.level = v; return replan(); }, 'Wörter unter deiner Stufe stehen gleich auf Englisch da.');
+    seg(d, 'Neue Wörter', [[7, 'Wenige'], [14, 'Mittel'], [30, 'Viele']], () => S.pace, v => { S.pace = v; return replan(); });
+    seg(d, 'Beim Antippen', [[false, 'Bedeutung zeigen'], [true, 'Erst fragen']], () => S.ask, v => { S.ask = v; save(); });
+    seg(d, 'Antworten', [['choose', 'Auswählen'], ['type', 'Eintippen']], () => S.mode, v => { S.mode = v; save(); });
+    seg(d, 'Schriftgröße', [[17, 'Klein'], [19, 'Mittel'], [22, 'Groß'], [26, 'Sehr groß']], () => S.size, v => { S.size = v; save(); theme(); });
+    seg(d, 'Farben', [['auto', 'Wie das Gerät'], ['light', 'Hell'], ['dark', 'Dunkel']], () => S.theme, v => { S.theme = v; save(); theme(); });
+  };
+
+  /* ---------- practice: the German sentence is shown, the English word is asked for ---------- */
+  function train(count) {
+    const seen = new Set(), list = items.filter(h => h.s[0].length + h.s[1].length > 12 && !seen.has(h.id) && seen.add(h.id));
+    list.sort((a, b) => (b.born - a.born) || (rec0(a.id) - rec0(b.id)));
+    const set = list.slice(0, 8).sort((a, b) => words[a.id][5] - words[b.id][5]); if (count) return set.length;
+    let i = 0, good = 0;
+    const step = () => {
+      const h = set[i], d = dlg(`Wort ${i + 1} von ${set.length}`), q = el('p', 'quote'); q.lang = 'de'; q.append(h.s[0], el('mark', '', h.de), h.s[1]); d.append(q);
+      const done = ok => {
+        const r = rec(h.id); ok ? (r.g++, good++) : r.b++; save();
+        const v = el('p', 'verdict ' + (ok ? 'ok' : 'no'), ok ? 'Richtig: ' : 'Richtig wäre: '), w = el('b', '', h.en); w.lang = 'en-GB'; v.append(w); if (canSpeak) { const b = el('button', 'say2'); b.innerHTML = EAR; b.setAttribute('aria-label', 'Anhören'); b.onclick = () => speak(h.en); v.append(' ', b); }
+        const n = el('button', 'btn main', i + 1 < set.length ? 'Nächstes Wort' : 'Fertig'); n.style.marginTop = '14px'; n.onclick = () => { if (++i < set.length) return step(); const e = dlg('Geübt'); e.append(el('p', 'mean', `${good} von ${set.length} richtig.`)); const c = el('button', 'btn main', 'Weiterlesen'); c.style.marginTop = '16px'; c.onclick = closeDlg; e.append(c); c.focus(); }; d.append(v, n); n.focus();
+      };
+      if (S.mode === 'choose') choices(d, h.en.toLowerCase() === words[h.id][1].toLowerCase() ? words[h.id][1] : h.en, others(h.id, 1), done);
+      else { typing(d, 'Auf Englisch', 'en', v => okEn(h.id, h.en, v), done).focus(); const t = el('button', 'link', 'Tipp'); t.onclick = () => { t.replaceWith(el('p', 'hint', `Beginnt mit »${h.en.slice(0, 1).toLowerCase()}« und hat ${h.en.replace(/ /g, '').length} Buchstaben.`)); }; d.append(t); }
+    };
+    step();
+  }
+  const rec0 = id => { const r = S.words[key(id)]; return r ? r.g - r.b : 0; };
+  $('train').onclick = () => train();
+
+  /* ---------- start ---------- */
+  { const d = $('demo'), t = d.textContent, hs = W.scan(t); let o = 0; d.textContent = ''; hs.forEach(h => { d.append(t.slice(o, h.a)); const s = span(h, false); s.h = h; d.append(s); o = h.b; }); d.append(t.slice(o)); }
+  try { if (location.hash) history.replaceState(null, '', location.pathname + location.search); } catch { }
+  await home();
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
+})();

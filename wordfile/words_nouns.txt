@@ -1,0 +1,72 @@
+# German=english[/plural]   ! = also a common surname, needs an article before it
+Jahr=year Tag=day Mensch=person/people Kind=child Frau=woman Mann=man Leben=life Welt=world Haus=house Hand=hand Auge=eye Kopf=head Gesicht=face
+Stadt=city Land=country Freund=friend Freundin=friend Name=name Woche=week Monat=month Stunde=hour Minute=minute Sekunde=second Nacht=night Abend=evening Morgen=morning
+Nachmittag=afternoon Mittag=noon Mitternacht=midnight Vormittag=morning Anfang=beginning Ende=end Mitte=middle Zeit=time Augenblick=moment Moment=moment Jahrhundert=century Jahrzehnt=decade
+Wort=word Sprache=language Satz=sentence Frage=question Antwort=answer Geschichte=story Buch=book Brief=letter Zeitung=newspaper Papier=paper Bild=picture Foto=photo
+Vater=father Mutter=mother Eltern=parents Sohn=son Tochter=daughter Bruder=brother Schwester=sister Großmutter=grandmother Großvater=grandfather Onkel=uncle Tante=aunt Neffe=nephew
+Nichte=niece Cousin=cousin Familie=family Geschwister=siblings Zwilling=twin Baby=baby Junge=boy Mädchen=girl Ehefrau=wife Ehemann=husband Witwe=widow Braut=bride
+Nachbar=neighbour Nachbarin=neighbour Gast=guest Feind=enemy Kollege=colleague Kollegin=colleague Leute=people König=!king Königin=queen Prinz=prince Prinzessin=princess Kaiser=!emperor
+Ritter=!knight Held=hero Heldin=heroine Zauberer=wizard Hexe=witch Zwerg=dwarf Riese=giant Drache=dragon Teufel=devil Engel=!angel Gespenst=ghost Zauber=magic
+Haar=hair/hair Ohr=ear Nase=nose Mund=mouth Zahn=tooth Zunge=tongue Lippe=lip Kinn=chin Wange=cheek Stirn=forehead Hals=neck Schulter=shoulder
+Arm=arm Ellbogen=elbow Finger=finger Daumen=thumb Faust=fist Brust=chest Herz=heart Bauch=belly Rücken=back Bein=leg Knie=knee Fuß=foot
+Zehe=toe Haut=skin Blut=blood Knochen=bone Gehirn=brain Magen=stomach Körper=body Bart=beard Träne=tear Atem=breath Stimme=voice Lächeln=smile
+Seele=soul Gefühl=feeling Liebe=love Hass=hatred Angst=fear Furcht=fear Freude=joy Trauer=grief Schmerz=pain Wut=rage Zorn=anger
+Mut=courage Hoffnung=hope Sorge=worry Traum=dream Wunsch=wish Gedanke=thought Idee=idea Erinnerung=memory Wahrheit=truth Lüge=lie Geheimnis=secret Überraschung=surprise
+Einsamkeit=loneliness Freundschaft=friendship Freiheit=freedom Frieden=peace Krieg=war Kampf=fight Sieg=victory Niederlage=defeat Gefahr=danger Gewalt=violence Macht=power Kraft=strength
+Tod=death Mord=murder Mörder=murderer Dieb=thief Verbrechen=crime Gefängnis=prison Strafe=punishment Gesetz=law Polizei=police Polizist=policeman/policemen Zeuge=witness
+Haustür=front_door Tür=door Fenster=window Wand=wall Mauer=wall Dach=roof Treppe=stairs/stairs Keller=cellar Küche=kitchen Zimmer=room Schlafzimmer=bedroom Wohnzimmer=living_room
+Badezimmer=bathroom Esszimmer=dining_room Garten=garden Zaun=fence Hof=yard Stall=stable Scheune=barn Tisch=table Stuhl=chair Sessel=armchair Sofa=sofa Bett=bed
+Kissen=pillow Schrank=cupboard Regal=shelf Lampe=lamp Kerze=candle Spiegel=mirror Teppich=carpet Vorhang=curtain Ofen=stove Schlüssel=key Koffer=suitcase Tasche=bag
+Kiste=box Schachtel=box Korb=basket Eimer=bucket Flasche=bottle Glas=glass Tasse=cup Teller=plate Schüssel=bowl Messer=knife Gabel=fork Löffel=spoon
+Topf=pot Pfanne=pan Brot=bread Butter=butter Käse=cheese Fleisch=meat Fisch=fish Wurst=sausage Schinken=ham Ei=egg Salz=salt Zucker=sugar
+Pfeffer=pepper Suppe=soup Kuchen=cake Apfel=apple Kirsche=cherry Erdbeere=strawberry Zitrone=lemon Traube=grape Nuss=nut Kartoffel=potato Zwiebel=onion Gemüse=vegetables
+Obst=fruit Reis=rice Mehl=flour Honig=honey Milch=milk Kaffee=coffee/coffee Tee=tea Wein=wine Bier=beer Wasser=water Saft=juice Frühstück=breakfast
+Mittagessen=lunch Abendessen=dinner Hunger=hunger Durst=thirst Rezept=recipe Geschmack=taste Geruch=smell Kleid=dress Hemd=shirt Hose=trousers/trousers Rock=skirt Jacke=jacket
+Mantel=coat Hut=hat Mütze=cap Schuh=shoe Stiefel=boot Socke=sock Strumpf=stocking Handschuh=glove Gürtel=belt Knopf=button Ärmel=sleeve Kragen=collar
+Brille=glasses/glasses Schmuck=jewellery Halskette=necklace Krone=crown Seide=silk Wolle=wool Leder=leather Nadel=needle Faden=thread Seil=rope Handtuch=towel
+Seife=soap Bürste=brush Schere=scissors/scissors Regenschirm=umbrella Straße=street Weg=way Pfad=path Brücke=bridge Dorf=village Hauptstadt=capital Kirche=church Turm=tower
+Burg=castle Palast=palace Tempel=temple Kloster=monastery Schule=school Universität=university Bibliothek=library Krankenhaus=hospital Bahnhof=station Flughafen=airport Hafen=harbour Markt=market
+Laden=shop Büro=office Fabrik=factory Hotel=hotel Gasthaus=inn Restaurant=restaurant Theater=theatre Museum=museum Kino=cinema Friedhof=cemetery Grab=grave
+Gebäude=building Wohnung=flat Stockwerk=floor Aufzug=lift Eingang=entrance Ausgang=exit Ecke=corner Auto=car Fahrrad=bicycle Bus=bus Schiff=ship
+Boot=boat Flugzeug=plane Kutsche=carriage Reise=journey Fahrt=ride Flug=flight Gepäck=luggage Fahrkarte=ticket Landkarte=map
+Wald=!forest Baum=!tree Ast=branch Zweig=twig Wurzel=root Blume=flower Rose=rose Gras=grass Wiese=meadow Feld=field Acker=field
+Busch=!bush Pflanze=plant Samen=seed Berg=!mountain Hügel=hill Tal=valley Fels=rock Stein=!stone Sand=sand Staub=dust Schlamm=mud Höhle=cave
+Fluss=river Bach=!stream Meer=sea Welle=wave Insel=island Küste=coast Strand=beach Ufer=shore Brunnen=well Wüste=desert
+Sonne=sun Mond=moon Stern=star Erde=earth Luft=air Wind=wind Sturm=!storm Regen=rain Schnee=snow Eis=ice Nebel=fog Wolke=cloud
+Blitz=lightning Donner=thunder Feuer=fire Flamme=flame Rauch=smoke Asche=ash Licht=light Schatten=shadow Dunkelheit=darkness Stille=silence Lärm=noise Geräusch=sound
+Wetter=weather Hitze=heat Kälte=cold Wärme=warmth Frühling=spring Sommer=!summer Herbst=!autumn Winter=!winter Januar=January Februar=February März=March April=April
+Mai=May Juni=June Juli=July August=August September=September Oktober=October November=November Dezember=December Montag=Monday Dienstag=Tuesday Mittwoch=Wednesday Donnerstag=Thursday
+Freitag=Friday Samstag=Saturday Sonntag=Sunday Wochenende=weekend Geburtstag=birthday Weihnachten=Christmas Norden=north Süden=south Osten=east Westen=west
+Tier=animal Hund=dog Katze=cat Pferd=horse Kuh=cow Stier=bull Schaf=sheep Ziege=goat Schwein=pig Huhn=chicken Ente=duck Gans=goose
+Vogel=!bird Adler=!eagle Eule=owl Rabe=raven Taube=pigeon Maus=mouse Ratte=rat Hase=hare Kaninchen=rabbit Fuchs=!fox Wolf=!wolf Bär=bear
+Löwe=lion Affe=monkey Elefant=elephant Frosch=frog Spinne=spider Biene=bee Fliege=fly Schmetterling=butterfly Wurm=worm Insekt=insect Flügel=wing
+Schwanz=tail Pfote=paw Fell=fur Nest=nest Käfig=cage Arzt=doctor Ärztin=doctor Krankenschwester=nurse Lehrer=teacher Lehrerin=teacher Schüler=pupil Schülerin=pupil
+Student=student Studentin=student Professor=professor Anwalt=lawyer Richter=!judge Soldat=soldier Offizier=officer Kapitän=captain Matrose=sailor Bauer=!farmer Bäcker=baker Metzger=butcher
+Koch=!cook Kellner=waiter Kellnerin=waitress Schneider=!tailor Fischer=!fisherman/fishermen Jäger=!hunter Diener=servant Dienstmädchen=maid Händler=merchant Künstler=artist Maler=!painter Dichter=poet Schriftsteller=writer
+Schauspieler=actor Schauspielerin=actress Sänger=!singer Sängerin=singer Tänzer=dancer Musiker=musician Priester=priest Pfarrer=priest Mönch=monk Nonne=nun Bischof=bishop Papst=!pope Arbeiter=worker
+Sekretärin=secretary Direktor=director Besitzer=owner Bürgermeister=mayor Präsident=president Minister=minister Bettler=beggar Bote=messenger Wächter=guard Sklave=slave Zuschauer=spectator Patient=patient
+Arbeit=work Beruf=profession Aufgabe=task Geld=money Münze=coin Gold=gold Silber=silver Eisen=iron Stahl=steel Holz=wood Glocke=bell
+Geschenk=gift Schatz=treasure Reichtum=wealth Armut=poverty Vermögen=fortune Diebstahl=theft Firma=company Kunde=customer Kundin=customer Rechnung=bill Gehalt=salary
+Krankheit=illness Gesundheit=health Fieber=fever Husten=cough Wunde=wound Verletzung=injury Narbe=scar Gift=poison Medikament=medicine Schlaf=sleep Müdigkeit=tiredness Geburt=birth
+Hochzeit=wedding Ehe=marriage Kindheit=childhood Jugend=youth Alter=age Vergangenheit=past Zukunft=future Spiel=game Spielzeug=toy Puppe=doll Lied=song
+Musik=music Tanz=dance Geige=violin Klavier=piano Flöte=flute Trommel=drum Kunst=art Gemälde=painting Farbe=colour Gedicht=poem Roman=novel Märchen=fairy_tale
+Kapitel=chapter Bleistift=pencil Tinte=ink Schreibtisch=desk Heft=notebook Wissenschaft=science Erfahrung=experience Fehler=mistake Irrtum=error Lösung=solution
+Beispiel=example Unterschied=difference Ursache=cause Ergebnis=result Erfolg=success Versuch=attempt Plan=plan Ziel=goal Absicht=intention Entscheidung=decision Möglichkeit=possibility
+Gelegenheit=opportunity Vorteil=advantage Nachteil=disadvantage Schwierigkeit=difficulty Problem=problem Hilfe=help Unterstützung=support Befehl=order Erlaubnis=permission Verbot=ban Versprechen=promise
+Vertrag=contract Gespräch=conversation Streit=argument Gerücht=rumour Nachricht=message Neuigkeit=news/news Besuch=visit Besucher=visitor Begegnung=encounter Abschied=farewell Rückkehr=return Ankunft=arrival
+Abreise=departure Flucht=escape Suche=search Jagd=hunt Abenteuer=adventure Unfall=accident Zufall=coincidence Schicksal=fate Wunder=miracle Glaube=faith Gebet=prayer
+Bibel=Bible Religion=religion Sünde=sin Gewissen=conscience Ehre=honour Stolz=pride Scham=shame Neugier=curiosity Eifersucht=jealousy Neid=envy Geduld=patience
+Vertrauen=trust Zweifel=doubt Verdacht=suspicion Mitleid=pity Dankbarkeit=gratitude Langeweile=boredom Verzweiflung=despair Wahnsinn=madness Vernunft=reason Weisheit=wisdom Dummheit=stupidity
+Schönheit=beauty Größe=size Höhe=height Tiefe=depth Länge=length Breite=width Gewicht=weight Geschwindigkeit=speed Entfernung=distance Zahl=number Nummer=number Hälfte=half
+Viertel=quarter Teil=part Stück=piece Reihe=row Linie=line Kreis=circle Dreieck=triangle Loch=hole Spitze=tip Oberfläche=surface Rand=edge
+Gruppe=group Ort=place Gegend=area Heimat=homeland Grenze=border Richtung=direction Regierung=government Staat=state
+Politik=politics Politiker=politician Partei=party Bürger=citizen Revolution=revolution Armee=army Waffe=weapon Schwert=sword Gewehr=rifle Pistole=pistol Kanone=cannon Bombe=bomb
+Pfeil=arrow Speer=spear Rüstung=armour Schlacht=battle Schuss=shot Axt=axe Hammer=hammer Säge=saw Werkzeug=tool Schraube=screw Kette=chain Maschine=machine
+Motor=engine Computer=computer Bildschirm=screen Telefon=phone Handy=mobile_phone Kamera=camera Fernseher=television Radio=radio Batterie=battery Taschenlampe=torch
+Umwelt=environment Natur=nature Wissenschaftler=scientist Forscher=researcher Planet=planet Weltraum=space Temperatur=temperature Gefäß=vessel Flüssigkeit=liquid Eigenschaft=property Zustand=state Bedingung=condition
+Regel=rule Ordnung=order Unordnung=mess Verantwortung=responsibility Pflicht=duty Bedeutung=meaning Zeichen=sign Name=name Zettel=note Umschlag=envelope Briefmarke=stamp Paket=parcel
+Meinung=opinion Eindruck=impression Verhalten=behaviour Gewohnheit=habit Charakter=character Stimmung=mood Schrei=scream Seufzer=sigh Kuss=kiss Umarmung=embrace Witz=joke Gelächter=laughter
+Fest=celebration Feier=celebration Urlaub=holiday Ausflug=excursion Spaziergang=walk Schwimmbad=swimming_pool Mannschaft=team Ball=ball Gegner=opponent Sieger=winner Verlierer=loser Zeuge=witness
+Alter=age Säugling=infant Gestalt=figure Leiche=corpse Skelett=skeleton Schädel=skull Sarg=coffin Kreuz=cross Fackel=torch
+Laterne=lantern Schornstein=chimney Balkon=balcony Flur=corridor Dachboden=attic Schwelle=threshold Klingel=bell Kamin=fireplace Badewanne=bathtub Nagel=nail
+Anzug=suit Stufe=step Klinke=door_handle Fußboden=floor Wecker=alarm_clock Regentropfen=raindrop Vermieter=landlord Zigarette=cigarette Pfeife=pipe Zigarre=cigar Hexenmeister=sorcerer Zepter=sceptre Rücksicht=consideration Vorsicht=caution Stern=star Nachbarschaft=neighbourhood Schrecken=horror Trost=comfort Verlust=loss Kleidung=clothes Fensterscheibe=windowpane Haustier=pet Klasse=class Lektion=lesson Prüfung=exam Wörterbuch=dictionary Tagebuch=diary Verkäufer=salesman/salesmen Kindermädchen=nanny Köchin=cook Bäckerei=bakery Metzgerei=butcher's_shop Apotheke=pharmacy Schreibmaschine=typewriter

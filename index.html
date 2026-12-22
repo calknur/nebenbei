@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Nebenbei</title>
+<meta name="claude:search" content="Nebenbei is a free e-book reader in German that weaves English words into the reader's own German books. You open an EPUB or text file or start Kafka's Die Verwandlung, read on, and tap an English word to see its German meaning, with optional quizzes. Yellow booklet-style shelf, plain white reading page. A language learning reader, also known as a diglot weave reader.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lies dein eigenes Buch und lern nebenbei Englisch.">
+<meta name="theme-color" content="#ffd60a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main id="home">
+  <section class="top">
+    <h1>Nebenbei</h1>
+    <p class="demo" id="demo">Es war einmal ein alter König, der lebte mit seinen drei Töchtern in einem Wald.</p>
+    <p class="say">Lies dein eigenes Buch auf Deutsch. Nach und nach stehen englische Wörter darin. Tipp eines an, wenn du es nicht erkennst.</p>
+    <div class="acts">
+      <label class="btn main" for="file" id="pick">Buch öffnen</label>
+      <input type="file" id="file" class="vh" accept=".epub,.txt,.html,.htm,.xhtml,application/epub+zip,text/plain,text/html">
+      <button class="btn" id="sample">Mit Kafka ausprobieren</button>
+    </div>
+    <p class="note">EPUB, TXT oder HTML ohne Kopierschutz. Dein Buch bleibt auf diesem Gerät.</p>
+    <p class="note bad" id="msg" role="alert" hidden></p>
+  </section>
+  <section class="shelf" id="shelf" hidden>
+    <h2>Deine Bücher</h2>
+    <ul id="books"></ul>
+  </section>
+  <section class="mine" id="mine" hidden>
+    <h2 id="mineh">Deine Wörter</h2>
+    <div id="notes" hidden>
+      <p id="notesay"></p>
+      <button class="btn" id="copy">Liste kopieren</button> <button class="link" id="clear">Liste leeren</button>
+      <textarea id="copybox" readonly hidden aria-label="Notierte Fehler"></textarea>
+    </div>
+    <ul id="words"></ul>
+    <button class="link" id="more" hidden>Alle zeigen</button>
+  </section>
+  <footer><p>Nebenbei ist frei und kostenlos. Wortdaten: Wiktionary und wordfreq, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de">CC BY-SA 4.0</a>.</p></footer>
+</main>
+
+<div id="read" hidden>
+  <header class="bar">
+    <button id="back" aria-label="Zurück zu deinen Büchern"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button>
+    <button id="toc" aria-haspopup="dialog"><span id="where"></span></button>
+    <button id="set" aria-label="Einstellungen" aria-haspopup="dialog">Aa</button>
+  </header>
+  <article id="page" lang="de"></article>
+  <nav class="foot" aria-label="Kapitel">
+    <button class="btn" id="train">Wörter üben</button>
+    <div><button class="btn" id="prev">Zurück</button><button class="btn main" id="next">Weiter</button></div>
+  </nav>
+</div>
+
+<aside id="card" class="sheet" hidden aria-live="polite"></aside>
+<div id="veil" hidden></div>
+<div id="dlg" class="sheet big" role="dialog" aria-modal="true" hidden></div>
+<p id="toast" role="status" hidden></p>
+<script src="weave.js"></script>
+<script src="book.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

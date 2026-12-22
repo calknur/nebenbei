@@ -1,0 +1,11 @@
+# words that never change their form
+heute=today gestern=yesterday jetzt=now immer=always nie=never niemals=never oft=often manchmal=sometimes selten=rarely bald=soon später=later sofort=immediately
+hier=here dort=there überall=everywhere nirgends=nowhere draußen=outside drinnen=inside links=left rechts=right
+vielleicht=perhaps wahrscheinlich=probably plötzlich=suddenly endlich=finally leider=unfortunately sehr=very fast=almost beinahe=almost wieder=again zusammen=together genug=enough
+langsam=slowly leise=quietly vorsichtig=carefully schweigend=silently
+nichts=nothing jemand=someone niemand=nobody alles=everything
+zwei=two drei=three vier=four fünf=five sechs=six sieben=seven acht=eight neun=nine zehn=ten elf=eleven zwölf=twelve zwanzig=twenty dreißig=thirty fünfzig=fifty hundert=hundred tausend=thousand
+kann=can konnte=could konnten=could muss=must
+zwischen=between ohne=without hinter=behind neben=beside
+weil=because obwohl=although wer=who wo=where warum=why
+

@@ -1,0 +1,14 @@
+# verbs. r = skip when used with sich, e = skip next to "es", b = skip before stehen/sitzen/liegen
+sagen=say fragen=ask antworten=answer erzählen=tell flüstern=whisper schreien=scream rufen=call sprechen=speak reden=talk
+sehen=see hören=hear riechen=smell fühlen=feel spüren=feel berühren=touch denken=think glauben=believe wissen=know kennen=know verstehen=understand:r
+vergessen=forget lernen=learn hoffen=hope wünschen=wish lieben=love hassen=hate fürchten=fear träumen=dream lachen=laugh lächeln=smile weinen=cry
+küssen=kiss kommen=come:e gehen=go:e laufen=run rennen=run springen=jump klettern=climb schwimmen=swim fliegen=fly fallen=fall stolpern=stumble
+stehen=stand sitzen=sit liegen=lie bleiben=stay:b warten=wait suchen=search finden=find:re verlieren=lose:r bringen=bring holen=fetch
+nehmen=take schicken=send kaufen=buy verkaufen=sell bezahlen=pay kosten=cost stehlen=steal helfen=help danken=thank brauchen=need
+essen=eat trinken=drink kochen=cook backen=bake schlafen=sleep erwachen=wake baden=bathe waschen=wash arbeiten=work bauen=build
+öffnen=open schließen=close:r verstecken=hide zeigen=show:re werfen=throw fangen=catch schieben=push drücken=press
+brechen=break zerstören=destroy töten=kill sterben=die leben=live kämpfen=fight fliehen=flee retten=save folgen=follow begegnen=meet
+lesen=read schreiben=write zeichnen=draw malen=paint singen=sing tanzen=dance spielen=play zählen=count
+beginnen=begin enden=end wachsen=grow brennen=burn regnen=rain schneien=snow zittern=tremble nicken=nod seufzen=sigh husten=cough atmen=breathe
+gehorchen=obey verbieten=forbid erlauben=allow versprechen=promise:r lügen=lie stören=disturb verlassen=leave:r erreichen=reach betreten=enter
+bemerken=notice beobachten=watch erkennen=recognise erinnern=remind:r verschwinden=disappear erscheinen=appear gewinnen=win bekommen=get erhalten=receive
