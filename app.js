@@ -7,7 +7,7 @@
   const EAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h4l5 4v-13l-5 4zM16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11"/></svg>';
 
   /* ---------- what is remembered on this device ---------- */
-  const S = Object.assign({ level: 1, pace: 14, ask: false, mode: 'choose', size: 19, theme: 'auto', words: {}, off: [], notes: [] }, (() => { try { return JSON.parse(localStorage.getItem('nebenbei')) || {}; } catch { return {}; } })());
+  const S = Object.assign({ level: 1, pace: 14, ask: false, mode: 'choose', size: 19, theme: 'auto', voice: 'fable', words: {}, off: [], notes: [] }, (() => { try { return JSON.parse(localStorage.getItem('nebenbei')) || {}; } catch { return {}; } })());
   const save = () => { try { localStorage.setItem('nebenbei', JSON.stringify(S)); } catch { /* private window */ } };
   const mem = new Map();
   const db = await new Promise(r => { try { const q = indexedDB.open('nebenbei', 1); q.onupgradeneeded = () => q.result.createObjectStore('books', { keyPath: 'id' }); q.onsuccess = () => r(q.result); q.onerror = q.onblocked = () => r(null); } catch { r(null); } });
@@ -33,8 +33,19 @@
 
   /* ---------- small helpers ---------- */
   let toastT; const toast = m => { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, 3200); };
-  function speak(t) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'en-GB'; const v = speechSynthesis.getVoices().find(v => v.lang.replace('_', '-') === 'en-GB'); if (v) u.voice = v; u.rate = .9; speechSynthesis.speak(u); } catch { } }
-  const canSpeak = 'speechSynthesis' in window;
+  /* Every word is recorded, so it sounds the same on every device. The device's own voice is only the way out if a recording is missing. */
+  const player = new Audio(), packs = new Map(); let sounds = null;
+  fetch('voice/index.json').then(r => r.ok ? r.json() : null).then(v => { sounds = v; }).catch(() => { });
+  const soundKey = (en, de) => { const k = en.toLowerCase(); return k === 'read' && de && !/^(les|lies)/i.test(de) ? 'read|p' : k === 'lives' && /^Leben/.test(de || '') ? 'lives|n' : k; };
+  function deviceVoice(t) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'en-GB'; const v = speechSynthesis.getVoices().find(v => v.lang.replace('_', '-') === 'en-GB'); if (v) u.voice = v; u.rate = .9; speechSynthesis.speak(u); } catch { } }
+  async function speak(en, de) {
+    const k = soundKey(en, de), n = sounds && sounds.words[k], f = `voice/${S.voice}/${n}.json`;
+    if (n == null) return deviceVoice(en);
+    try {
+      if (!packs.has(f)) packs.set(f, fetch(f).then(r => { if (!r.ok) throw 0; return r.json(); }));
+      player.src = 'data:audio/mpeg;base64,' + (await packs.get(f))[k]; await player.play();
+    } catch { packs.delete(f); deviceVoice(en); }
+  }
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[a[i], a[j]] = [a[j], a[i]]; } return a; };
   const nDe = s => s.trim().toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/^(der|die|das|ein|eine) /, '');
   const nEn = s => s.trim().toLowerCase().replace(/^(the|a|an|to) /, '').replace(/our/g, 'or').replace(/grey/g, 'gray').replace(/tre\b/g, 'ter').replace(/ise/g, 'ize').replace(/ll/g, 'l').replace(/-/g, ' ');
@@ -179,7 +190,7 @@
   function hideCard() { $('card').hidden = true; if (on) on.classList.remove('on'); on = null; }
   function head(box, h, close) {
     const r = el('div', 'head'), l = el('div'), w = el('span', 'word', h.en); w.lang = 'en-GB'; l.append(w);
-    if (canSpeak) { const b = el('button', 'say2'); b.innerHTML = EAR; b.setAttribute('aria-label', 'Anhören'); b.onclick = () => speak(h.en); l.append(' ', b); }
+    { const b = el('button', 'say2'); b.innerHTML = EAR; b.setAttribute('aria-label', 'Anhören'); b.onclick = () => speak(h.en, h.de); l.append(' ', b); }
     const x = el('button', 'x'); x.innerHTML = X; x.setAttribute('aria-label', 'Schließen'); x.onclick = close; r.append(l, x); box.append(r);
   }
   function choices(box, right, wrong, done) {
@@ -229,6 +240,7 @@
     seg(d, 'Neue Wörter', [[7, 'Wenige'], [14, 'Mittel'], [30, 'Viele']], () => S.pace, v => { S.pace = v; return replan(); });
     seg(d, 'Beim Antippen', [[false, 'Bedeutung zeigen'], [true, 'Erst fragen']], () => S.ask, v => { S.ask = v; save(); });
     seg(d, 'Antworten', [['choose', 'Auswählen'], ['type', 'Eintippen']], () => S.mode, v => { S.mode = v; save(); });
+    seg(d, 'Stimme', [['fable', 'Mann'], ['emma', 'Frau']], () => S.voice, v => { S.voice = v; save(); speak('language', 'Sprache'); });
     seg(d, 'Schriftgröße', [[17, 'Klein'], [19, 'Mittel'], [22, 'Groß'], [26, 'Sehr groß']], () => S.size, v => { S.size = v; save(); theme(); });
     seg(d, 'Farben', [['auto', 'Wie das Gerät'], ['light', 'Hell'], ['dark', 'Dunkel']], () => S.theme, v => { S.theme = v; save(); theme(); });
   };
@@ -243,7 +255,7 @@
       const h = set[i], d = dlg(`Wort ${i + 1} von ${set.length}`), q = el('p', 'quote'); q.lang = 'de'; q.append(h.s[0], el('mark', '', h.de), h.s[1]); d.append(q);
       const done = ok => {
         const r = rec(h.id); ok ? (r.g++, good++) : r.b++; save();
-        const v = el('p', 'verdict ' + (ok ? 'ok' : 'no'), ok ? 'Richtig: ' : 'Richtig wäre: '), w = el('b', '', h.en); w.lang = 'en-GB'; v.append(w); if (canSpeak) { const b = el('button', 'say2'); b.innerHTML = EAR; b.setAttribute('aria-label', 'Anhören'); b.onclick = () => speak(h.en); v.append(' ', b); }
+        const v = el('p', 'verdict ' + (ok ? 'ok' : 'no'), ok ? 'Richtig: ' : 'Richtig wäre: '), w = el('b', '', h.en); w.lang = 'en-GB'; v.append(w); { const b = el('button', 'say2'); b.innerHTML = EAR; b.setAttribute('aria-label', 'Anhören'); b.onclick = () => speak(h.en, h.de); v.append(' ', b); }
         const n = el('button', 'btn main', i + 1 < set.length ? 'Nächstes Wort' : 'Fertig'); n.style.marginTop = '14px'; n.onclick = () => { if (++i < set.length) return step(); const e = dlg('Geübt'); e.append(el('p', 'mean', `${good} von ${set.length} richtig.`)); const c = el('button', 'btn main', 'Weiterlesen'); c.style.marginTop = '16px'; c.onclick = closeDlg; e.append(c); c.focus(); }; d.append(v, n); n.focus();
       };
       if (S.mode === 'choose') choices(d, h.en.toLowerCase() === words[h.id][1].toLowerCase() ? words[h.id][1] : h.en, others(h.id, 1), done);
