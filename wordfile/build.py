@@ -147,6 +147,7 @@ for i,en in enumerate(E):
         if en['p']=='v':
             if len({v for k,v in c.items()})>1 and not set(c)<={'1','i'} and en['g']!='wissen': continue   # e.g. "vergessen": forget or forgotten
         forms.setdefault(f,[]).append([i,c])
-res=dict(v=1,from_="de",to="en-GB",words=out,forms=forms); res['from']=res.pop('from_')
+import zlib
+res=dict(v=zlib.crc32(json.dumps([out,forms],ensure_ascii=False).encode()),from_="de",to="en-GB",words=out,forms=forms); res['from']=res.pop('from_')
 open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'..','words.de-en.json'),'w').write(json.dumps(res,ensure_ascii=False,separators=(',',':')))
 print(len(out),'words',len(forms),'forms')

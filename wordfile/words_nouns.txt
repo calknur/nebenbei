@@ -17,7 +17,7 @@ Tod=death Mord=murder Mörder=murderer Dieb=thief Verbrechen=crime Gefängnis=pr
 Haustür=front_door Tür=door Fenster=window Wand=wall Mauer=wall Dach=roof Treppe=stairs/stairs Keller=cellar Küche=kitchen Zimmer=room Schlafzimmer=bedroom Wohnzimmer=living_room
 Badezimmer=bathroom Esszimmer=dining_room Garten=garden Zaun=fence Hof=yard Stall=stable Scheune=barn Tisch=table Stuhl=chair Sessel=armchair Sofa=sofa Bett=bed
 Kissen=pillow Schrank=cupboard Regal=shelf Lampe=lamp Kerze=candle Spiegel=mirror Teppich=carpet Vorhang=curtain Ofen=stove Schlüssel=key Koffer=suitcase Tasche=bag
-Kiste=box Schachtel=box Korb=basket Eimer=bucket Flasche=bottle Glas=glass Tasse=cup Teller=plate Schüssel=bowl Messer=knife Gabel=fork Löffel=spoon
+Kiste=box Schachtel=box Korb=basket Besen=broom Eimer=bucket Flasche=bottle Glas=glass Tasse=cup Teller=plate Schüssel=bowl Messer=knife Gabel=fork Löffel=spoon
 Topf=pot Pfanne=pan Brot=bread Butter=butter Käse=cheese Fleisch=meat Fisch=fish Wurst=sausage Schinken=ham Ei=egg Salz=salt Zucker=sugar
 Pfeffer=pepper Suppe=soup Kuchen=cake Apfel=apple Kirsche=cherry Erdbeere=strawberry Zitrone=lemon Traube=grape Nuss=nut Kartoffel=potato Zwiebel=onion Gemüse=vegetables
 Obst=fruit Reis=rice Mehl=flour Honig=honey Milch=milk Kaffee=coffee/coffee Tee=tea Wein=wine Bier=beer Wasser=water Saft=juice Frühstück=breakfast

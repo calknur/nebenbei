@@ -49,6 +49,15 @@
       });
     });
 
+    /* how does this book mark a new paragraph: by an indent, by a gap, or only by a short last line? */
+    let nIndent = 0, nGap = 0;
+    for (const p of pages) {
+      const m = p.lines.filter(isBody), xs = new Map(); m.forEach(l => { const k = Math.round(l.x); xs.set(k, (xs.get(k) || 0) + 1); });
+      const x0 = m.length ? [...xs].sort((a, b) => b[1] - a[1])[0][0] : 0;
+      m.forEach((l, i) => { if (l.x - x0 > body * .7 && l.x - x0 < body * 6) nIndent++; if (i && m[i - 1].y - l.y > usual * 1.45 && m[i - 1].y - l.y < usual * 4) nGap++; });
+    }
+    const by = nIndent > Math.max(3, nGap) ? 'indent' : nGap > 3 ? 'gap' : 'short line';
+
     const chapters = []; let ch = null, para = null, words = 0;
     const open = title => { close(); if (ch && !ch.p.length && !ch.notes.length) chapters.pop(); ch = { title: title || '', p: [], notes: [] }; chapters.push(ch); words = 0; };
     const close = () => { if (para) { const t = para.t.trim(); if (t) { ch.p.push(`<p>${esc(t)}</p>`); words += t.split(' ').length; } para = null; } };
@@ -90,7 +99,8 @@
         if (isBody(l)) seenMain = true;
         const x0 = c ? c.x0 : l.x, r0 = c ? c.r0 : l.r, wrap = para && /[\p{L}\u00ad][-\u2010]$|\u00ad$/u.test(para.t);
         const indent = l.x - x0 > body * .7 && l.x - x0 < body * 6, jump = prev && !prev.head && prev.y - l.y > lead * 1.45;
-        const shortBefore = para && para.r < para.r0 - body * 2.2 && /[.!?…:»«“”"’']$/.test(para.t);
+        const newPage = !prev || prev.y < l.y;
+        const shortBefore = by !== 'indent' && (by !== 'gap' || newPage) && para && para.r < para.r0 - body * 2.2 && /[.!?…:»«“”"’']$/.test(para.t);
         const verse = para && para.indent && indent && Math.abs(l.x - para.x) < 1.5;                                                         // a whole indented block stays one block
         if (!para || (!wrap && ((indent && !verse) || (jump && !/^\p{Ll}/u.test(l.t)) || shortBefore))) { close(); if (words > (ch.title || ch.head ? 15000 : 5000)) open(''); para = { t: drop + l.t, indent }; drop = ''; }
         else para.t = glue(para.t, l.t);

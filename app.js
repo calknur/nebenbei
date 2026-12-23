@@ -71,6 +71,10 @@
   const sig = b => [data.v, words.length, S.level, S.pace, S.off.join(), b.base.length].join('/');
   async function plan(b) {
     if (b.sig === sig(b)) return;
+    if (b.intro && b.names) {               // new settings or a new word file: what the reader has met so far stays English
+      const [c, p] = b.pos, met = Object.keys(b.intro).filter(i => { const n = b.intro[i]; return n[0] < c || (n[0] === c && n[1] <= p); }).map(i => b.names[i]);
+      b.base = [...new Set([...b.base, ...met])].filter(k => ids.has(k));
+    }
     const scans = []; let tok = 0, hit = 0;
     for (const c of b.chapters) {
       const s = paras(dom(c.html)).map(p => W.scan(textOf(p).t)); scans.push(s);
@@ -79,6 +83,7 @@
     }
     if (tok > 400 && hit / tok < .05) throw Object.assign(new Error('Dieses Buch scheint nicht auf Deutsch zu sein. Nebenbei mischt bisher nur Englisch in deutsche Bücher.'), { friendly: true });
     b.intro = NB.plan(scans, { known: new Set(b.base.map(k => ids.get(k))), off: new Set(S.off.map(k => ids.get(k))), level: S.level, pace: S.pace, words });
+    b.names = Object.fromEntries(Object.keys(b.intro).map(i => [i, key(i)]));
     b.sig = sig(b);
   }
   async function add(raw) {
@@ -191,8 +196,7 @@
   /* settings change: words already met stay, the rest of the book is planned again */
   async function replan() {
     save(); if (!B || $('read').hidden) return;
-    const [c, p] = B.pos, base = new Set(B.base); for (const id in B.intro) { const n = B.intro[id]; if (n[0] < c || (n[0] === c && n[1] <= p)) base.add(key(id)); }
-    B.base = [...base]; await plan(B); await books.put(B); show(c, p);
+    const [c, p] = B.pos; await plan(B); await books.put(B); show(c, p);
   }
 
   /* ---------- word card ---------- */

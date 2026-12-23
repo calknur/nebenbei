@@ -1,0 +1,97 @@
+# Working on Nebenbei
+
+How the app is built, and how to add things without breaking it. The README is for readers, this file is for whoever changes the code.
+
+## The idea in five rules
+
+1. The reader opens **their own** book. Reading comes first, learning happens on the side, so nothing may interrupt the story. Questions are off until switched on.
+2. When a sentence does not make a word's meaning clear, **the German word stays**. A missing swap costs nothing, a wrong one teaches a mistake.
+3. A word that has turned English **stays English**, also in the next book and after an update.
+4. Everything happens on the device: no server, no account, no tracking, no upload.
+5. No build step and no framework. Plain HTML, CSS and JavaScript that a browser runs as it is.
+
+The app speaks German and says "du", because its readers are German speakers learning English. English is British. Code and docs are in English.
+
+## Which file does what
+
+| File | Job |
+|---|---|
+| `index.html`, `app.css` | The two screens: home (yellow, like a school edition) and reading page (German black, English blue) |
+| `app.js` | Shelf, reading page, word card, practice, settings, sound, storage |
+| `weave.js` | Decides which German words can be English in a sentence, and in what form. Also `plan()`: when each new word arrives. Runs in Node too, for the tests |
+| `book.js` | Opens EPUB, TXT, HTML and pasted text. Copies only harmless elements out of a book, never scripts or attributes |
+| `pdfbook.js` | Turns PDF pages back into running text |
+| `words.de-en.json` | The word file, made by `wordfile/build.py`. Never edit it by hand |
+| `wordfile/` | The hand-picked word lists and the script that builds the word file |
+| `voice/` | Every English form in two voices, 40 words a file |
+| `voicework/` | Pronunciations and the scripts that record and pack the voices |
+| `vendor/pdfjs/` | Mozilla's pdf.js 6.5.438, legacy build, renamed from `.mjs` to `.js`. Loaded only when a PDF is opened |
+| `samples/verwandlung.json` | Kafka, the sample book |
+| `sw.js`, `manifest.webmanifest` | Offline use and installing on the home screen |
+| `tests/` | See "Tests" |
+
+## What happens when a book is opened
+
+1. `NB.openBook(file)` returns `{title, author, lang, chapters: [{title, html}], images: {name: Blob}}`. Every format ends in this shape.
+2. `add()` in `app.js` gives it an id and calls `plan()`: every paragraph goes through `Weaver.scan()`, which lists the words that could be English there.
+3. `NB.plan()` walks through the book and introduces new words at the chosen pace, frequent words and words that come back in this book first. The result, `intro`, says for each word: from which chapter and paragraph on.
+4. `show(chapter, paragraph)` draws a chapter and swaps the words that are due. The first time, the German word stands above it in small type.
+5. "Weiter" counts the chapter's words as met.
+
+## Data
+
+**Word file.** `words[n] = [German, English, kind, gender, level 1–3, spelling 1–3, flags]`. Kind: `n` noun, `a` adjective, `v` verb, `o` other. `forms["Häuser"] = [[n, {"p": "houses"}]]`: which word, and the English for each reading of the form.
+
+| Kind | Codes |
+|---|---|
+| noun | `s` singular, `p` plural, `g` genitive |
+| adjective | `0` bare form, `a` before a noun, `c` comparative |
+| verb | `i` infinitive or plural, `1` ich, `3` er/sie/es, `p` past, `n` participle |
+| other | `0` |
+
+Flags: `!` also a surname, needs an article. `~` the bare adjective is safe anywhere. Verbs: `r` skip with sich, `e` skip next to es, `b` skip with stehen, sitzen, liegen.
+
+**On the device.** `localStorage["nebenbei"]`: settings, `words` (`"Haus|n": {m: met, g: right, b: wrong}`), `off` (words left in German), `notes` (words marked "Passt hier nicht"). IndexedDB `nebenbei`, store `books`: one record per book with its chapters, `pos`, `intro`, `base` (words known when it was added), `no` (places where a swap was rejected). Words are stored by name, because their numbers change with every new word file. **Keep these names and shapes, or convert old data on load:** people have books in there.
+
+## Adding things
+
+**A word.** Add `German=english` to the right list in `wordfile/` (rules in its first line, `_` for a space). Leave out words with two common meanings. Then:
+
+    pip install wordfreq lemminflect
+    curl -L https://kaikki.org/dictionary/German/kaikki.org-dictionary-German.jsonl | python3 wordfile/extract.py   # about 1 minute, always needed for a new word
+    python3 wordfile/build.py de_small.jsonl.gz
+    # then its recordings, below
+
+**Its recordings.** Only new forms are recorded, a second or two each. Needs `pip install kokoro-onnx`, ffmpeg, and the model folder from the README.
+
+    pip download --no-deps misaki -d m && unzip -q m/misaki*.whl -d m
+    python3 voicework/phonemes.py m/misaki/data          # adds pronunciations, lists what needs a look
+    python3 voicework/record.py <model folder> bm_fable recordings/fable
+    python3 voicework/record.py <model folder> bf_emma recordings/emma
+    python3 voicework/pack.py recordings
+
+Each word is spoken after a short sentence and cut out, because Kokoro slurs single words. Words that sound different by meaning have their own key: `read|p` (past), `lives|n` (noun). `soundKey()` in `app.js` picks them.
+
+**A fix for a wrong swap.** Add the sentence with the right result to `tests/weave.test.js`, see it fail, then change `noun`, `adj`, `verb` or `other` in `weave.js`, or drop the form in `build.py` (`DROP`). If no rule can tell the meanings apart, take the word out of the list.
+
+**A file format.** Write a function that returns the book shape above and call it from `open()` in `book.js`. Add the ending to `accept` in `index.html` and to the note under the buttons. Errors the reader should see: `err('…')` says in German what is wrong and what works instead. Anything big is loaded only when needed, as pdf.js is.
+
+**A setting.** Give it a default in `S` at the top of `app.js` and a `seg(…)` line in the settings dialog. If it changes which words appear, add it to `sig()` and call `replan()`.
+
+**Another language.** The word file is one pair, the grammar rules in `weave.js` are for German text. Another target language needs a new word list and new recordings. Another book language needs its own rules.
+
+## Tests
+
+    node tests/weave.test.js                 # 25 sentences with traps, 1 second
+    python3 tests/app_test.py [folder]       # clicks through the app in Chrome, 15 seconds, saves screenshots
+    python3 tests/pdf_test.py                # the sample book as PDF in 5 layouts, word for word
+    python3 tests/pdf_test.py my.pdf         # what the import makes of a file of yours
+
+Needs Chrome and `pip install playwright reportlab pyphen pillow`. `CHROME=/path` if Chrome is somewhere else. All three must end in "fine" before a release.
+
+## Release
+
+1. Tests.
+2. Raise the number in `V` in `sw.js`, otherwise installed apps keep the old files. A new file the app needs at the start goes into `FILES` there.
+3. README, if readers will notice the change. This file, if the way it works changed.
+4. Commit, push. GitHub Pages serves the folder as it is.

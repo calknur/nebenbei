@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Records every English word form of Nebenbei with a Kokoro voice (Apache 2.0).
 Each word is spoken after a short sentence, because Kokoro slurs words spoken alone, and then cut out.
-python3 record.py <folder with model.onnx (timestamped) and voices-v1.0.bin> <voice> <output folder>"""
-import json, os, re, sys, time, wave
+Only words that are not in ../voice yet are recorded; add --all to record everything again (about 45 minutes a voice).
+python3 record.py <model folder with kokoro-timestamped.onnx and voices-v1.0.bin> <bm_fable or bf_emma> <output folder> [--all]"""
+import glob, json, os, re, sys, time, wave
 import numpy as np, onnxruntime as ort
 from kokoro_onnx.tokenizer import Tokenizer
-M, NAME, OUT = sys.argv[1:4]; HERE = os.path.dirname(os.path.abspath(__file__)); SR = 24000
+ALL = '--all' in sys.argv; M, NAME, OUT = [a for a in sys.argv[1:] if a != '--all'][:3]; HERE = os.path.dirname(os.path.abspath(__file__)); SR = 24000
 P = json.load(open(HERE + '/phonemes.json')); T = Tokenizer(); V = np.load(M + '/voices-v1.0.bin')[NAME]
 o = ort.SessionOptions(); o.intra_op_num_threads = int(os.environ.get("THREADS", 4))
 S = ort.InferenceSession(M + '/kokoro-timestamped.onnx', o, providers=['CPUExecutionProvider']); N = [i.name for i in S.get_inputs()]
@@ -24,7 +25,11 @@ def word(ph):
     y = a[m:min(len(a), z)].copy(); y[:120] *= np.linspace(0, 1, 120); q = min(1000, len(y) // 4); y[-q:] *= np.linspace(1, 0, q); return loud(y)
 fn = lambda w: re.sub(r'[^A-Za-z|]', '_', w).replace('|', '-')
 os.makedirs(OUT, exist_ok=True); t = time.time(); n = 0
+HAVE = set()
+if not ALL:
+    for f in glob.glob(f"{HERE}/../voice/{NAME.split('_')[-1]}/*.json"): HAVE |= set(json.load(open(f)))
 for w, ph in P.items():
+    if w.lower() in HAVE: continue
     f = f'{OUT}/{fn(w)}.wav'
     if os.path.exists(f): continue
     a = word(ph)

@@ -23,23 +23,17 @@ It is a static site with no build step. Put the folder on any web server, or on 
 
 ## The word file
 
-`words.de-en.json` holds about 1,300 German words with one hand-picked English word each, all their inflected forms, a level from 1 to 3 (by frequency) and a spelling level. Change the lists in `wordfile/words_*.txt`, then rebuild:
-
-    pip install wordfreq lemminflect
-    curl -L https://kaikki.org/dictionary/German/kaikki.org-dictionary-German.jsonl | python3 wordfile/extract.py
-    python3 wordfile/build.py de_small.jsonl.gz
-    node tests/weave.test.js
+`words.de-en.json` holds about 1,300 German words with one hand-picked English word each, all their inflected forms, a level from 1 to 3 (by frequency) and a spelling level. The lists are in `wordfile/`.
 
 `weave.js` decides from the sentence whether a word can be swapped. Every fixed mistake gets a line in `tests/weave.test.js`.
 
+## Change it
+
+[DEVELOPING.md](DEVELOPING.md) explains how the app works and how to add words, recordings, file formats and settings.
+
 ## The voices
 
-`voice/` holds every English form recorded in two Kokoro voices (Fable and Emma). To record new words, add their British pronunciation to `voicework/phonemes.json`, then:
-
-    pip install kokoro-onnx
-    python3 voicework/record.py <model folder> bm_fable recordings/fable
-    python3 voicework/record.py <model folder> bf_emma recordings/emma
-    python3 voicework/pack.py recordings
+`voice/` holds every English form recorded in two Kokoro voices (Fable and Emma). [DEVELOPING.md](DEVELOPING.md) says how to record new words.
 
 The model folder needs `kokoro-timestamped.onnx` ([Kokoro-82M-v1.0-ONNX-timestamped](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX-timestamped)) and `voices-v1.0.bin` ([kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx/releases)). A word without a recording is read by the device's own voice.
 
