@@ -19,7 +19,7 @@
   const STRONG = /^(trat|stieg|griff|hob|hielt|trug|schlug|bot|bog|kroch|schlich|riss|riß|schnitt|sank|strich|trieb|wandte|tat|that|gab|hing|lud|fuhr|zog|ließ|sprang|stieß|traf|wies|goss|goß|floss|floß|schoss|schoß|glitt|schritt|fing|empfing|blies|lieh|pfiff|schwieg|wog|mied)(en)?$/;
   const NOTVERB = set('heute bitte sitte letzte dritte erste zweite rechte linke gute alte gestern unten hinten mitten oben eben neben gegen wegen zwischen ihnen denen allen vielen einen keinen meinen deinen seinen ihren unseren euren jeden diesen jenen den wen beiden anderen einigen wenigen selten zusammen drinnen draußen morgen dagegen deswegen außen innen');
   // Nouns: a neighbour that points to another meaning, or a form that has no good English.
-  const LOW = set('macht wolle weg wegen fest feste reis dank morgen laut trotz kraft ehe haut stahl verbot gebet stolz spitze breite tiefe stille wüste wunde grenze reise reihe ehre fliege pflanze kette schere zahl siege befehle hefte heften kreuze stiere winden berge bergen kreise morde orten lande landen küsse stürme feiern mauern regeln klingeln zweifeln knien tanz koch');                               // at the start of a sentence also another word
+  const LOW = set('macht wolle weg wegen fest feste reis dank morgen laut trotz kraft ehe haut stahl verbot gebet stolz spitze breite tiefe stille wüste wunde grenze reise reihe ehre fliege pflanze kette schere zahl siege befehle hefte heften kreuze stiere winden berge bergen kreise morde orten lande landen küsse stürme feiern mauern regeln klingeln zweifeln knien tanz koch schmuck pfeifen');                               // at the start of a sentence also another word
   const PLACE = set('Hof Burg');                                                                    // "aus Hof", "nach Burg": towns
   const NOPLURAL = set('breads wools moneys helps bloods behaviours lightnings smokes fogs laughters honeys milks magics thunders griefs airs natures faiths supports sugars salts');
   const NEEDART = set('Witz');                                                                      // "mit Witz" is wit, "ein Witz" a joke
@@ -34,7 +34,7 @@
     if (d === 'die' || d === 'den' || d === 'der') return false;
     const m = /^(dies|jen|jed|welch|manch|kein|mein|dein|sein|ihr|unser|eu(?:e)?r)(e|em|en|er|es)?$/.exec(d);
     if (!m) return true;
-    return { undefined: 'mn', e: 'f', em: 'mn', en: 'm', er: /^(dies|jen|jed|welch|manch)$/.test(m[1]) ? 'mf' : 'f', es: 'mn' }[m[2]].includes(x);
+    return { undefined: 'mn', e: 'f', em: 'mn', en: 'm', er: /^(dies|jen|jed|welch|manch)$/.test(m[1]) ? 'mf' : 'f', es: 'n' }[m[2]].includes(x);
   };
   const SG = set('das dem des ein eines einem einen eine einer kein keinem keines im am zum zur vom beim ins ans jeder jede jedes jedem jeden dieses diesem jenes jenem welches welchem manches manchem mein dein sein ihr unser euer meinem deinem seinem ihrem unserem unserm eurem meines deines seines ihres unseres eures aufs durchs fürs ums');
   const PL = set('zwei drei vier fünf sechs sieben acht neun zehn elf zwölf zwanzig dreißig vierzig fünfzig hundert tausend viele vielen vieler alle allen aller einige einigen einiger mehrere mehreren mehrerer wenige wenigen beide beiden beider sämtliche andere anderen');
@@ -71,7 +71,8 @@
     const W = data.words, F = data.forms;
     const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k) ? o[k] : null;
     // Books from before 1901: Thür, Muth, roth. The new spelling is looked up when the old one is unknown.
-    const look = w => own(F, w) || (/th/i.test(w) ? own(F, w.replace(/th/g, 't').replace(/^Th/, 'T')) : null);
+    const modern = w => w.replace(/th/g, 't').replace(/^Th/, 'T').replace(/ß/, 'ss').replace(/^rauh/, 'rau');   // and häßlich, rauh
+    const look = w => own(F, w) || (/th|ß|^rauh/i.test(w) ? own(F, modern(w)) : null);
     const isAdjForm = w => { const f = look(w); return !!f && f.some(x => W[x[0]][2] === 'a'); };
 
     function clause(t, i) {               // indexes of the clause around word i
@@ -198,6 +199,7 @@
       if (!det && prev && tk.tight && PLACE.has(tk.w) && /^(aus|nach|in|bis|bei|von)$/.test(prev.l) || det && det.prep && PLACE.has(tk.w) && !SG.has(det.d)) return null;
       if (c.s && prev && tk.tight && prev.l === 'zu') return null;                                     // "zu Fuß", "zu Mute", "zu Felde"
       if (g === 'Morgen' && det && (det.d === '#' || PL.has(det.d))) return null;                      // "zwanzig Morgen Land"
+      if (g === 'August' && det && det.d === 'der') return null;                                      // a first name
       if (g === 'Loch' && nextIs(t, i, /^(Ness|Lomond)$/)) return null;
       if (NEEDART.has(g) && c.s && (!det || det.prep)) return null;
       if (det && /^(zum|zur)$/.test(det.d) && det.at > 0 && INN.test(t[det.at - 1].l)) return null;       // "Gasthof zum Adler"
@@ -261,6 +263,7 @@
       if (g === 'kosten' && !has(l => PRICE.test(l))) return null;
       if (flags.includes('b') && has(l => /^(stehen|sitzen|liegen|übrig)$/.test(l))) return null;
       if (g === 'stehen' && has(l => /^(bleib|blieb|geblieben)/.test(l))) return null;
+      if (/^(stehen|liegen|sehen)$/.test(g) && c.i && has(l => /^(lass|laß|läss|läß|ließ)/.test(l))) return null;   // "ließ ihn stehen"
       if (g === 'kennen' && has(l => /^(ge)?lern/.test(l))) return null;
       const start = isCap(t[i].w);
       if (c['1'] && c['3']) return near(set('ich')) ? c['1'] : near(PRON3) ? c['3'] : null;

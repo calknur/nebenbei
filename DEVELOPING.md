@@ -81,6 +81,8 @@ Each word is spoken after a short sentence and cut out, because Kokoro slurs sin
 
 If nothing can tell the meanings apart, take the word out of the list. Then look at what the change does to the sample book: a rule that also takes away many right swaps is too broad.
 
+Claude's calls, 23 Dec 2026, easy to change: "Rock" turns into "skirt" only next to a woman, because in older books it is a man's coat. "Tasche" stays German near clothes and hands, where it is a pocket. "muss nicht" stays German, because "must not" means something else. Old spellings (Thür, Muth, roth, häßlich) are read like the new ones.
+
 **A file format.** Write a function that returns the book shape above and call it from `open()` in `book.js`. Add the ending to `accept` in `index.html` and to the note under the buttons. Errors the reader should see: `err('…')` says in German what is wrong and what works instead. Anything big is loaded only when needed, as pdf.js is.
 
 **A setting.** Give it a default in `S` at the top of `app.js` and a `seg(…)` line in the settings dialog. If it changes which words appear, add it to `sig()` and call `replan()`.
@@ -89,7 +91,7 @@ If nothing can tell the meanings apart, take the word out of the list. Then look
 
 ## Tests
 
-    node tests/weave.test.js                 # about 400 sentences with traps, 1 second
+    node tests/weave.test.js                 # over 400 sentences with traps, 1 second
     python3 tests/app_test.py [folder]       # clicks through the app in Chrome, 15 seconds, saves screenshots
     python3 tests/pdf_test.py                # the sample book as PDF in 5 layouts, word for word
     python3 tests/pdf_test.py my.pdf         # what the import makes of a file of yours

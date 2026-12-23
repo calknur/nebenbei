@@ -20,20 +20,20 @@
     zerbrech: 'zerbrech/zerbrich/zerbrach/zerbroch'
   };
   const idioms = {
-    Abend: '^heute., ^zu.', Affe: 'zum.+mach', Anzug: 'gewitter+im., sturm+im.', Arm: 'unter.+greif', Auge: 'ins.+fall, ins.+fass, vor.+führ, unter.+vier., ein.+werf, zu~drück, groß+mach, blau+davon~komm',
-    Bahnhof: 'nur.+versteh', Bein: 'auf.+die.+komm, auf.+die.+stell, eigen+steh, mach, mark, hand+nehm', Besen: 'fress', Bett: 'hüt', Brief: 'siegel', Brust: 'sich.+in.+werf', Bär: 'auf~bind',
+    Abend: '^heute., ^zu.', Affe: 'zum.+mach', Anzug: 'gewitter+im., sturm+im.', Arm: 'unter.+greif, auf.+nehm', Auge: 'ins.+fall, ins.+fass, vor.+führ, unter.+vier., ein.+werf, zu~drück, groß+mach, blau+davon~komm',
+    Bahnhof: 'nur.+versteh', Bein: 'auf.+die.+komm, auf.+die.+stell, ^ein.+stell, eigen+steh, mach, mark, hand+nehm', Besen: 'fress', Bett: 'hüt', Brief: 'siegel', Brust: 'sich.+in.+werf', Bär: 'auf~bind',
     Dach: 'fach., aufs.+steig', Daumen: 'drück, halt/hielt', Eisen: 'zum.+alten.', Elefant: 'mück', Fahrt: 'in.+komm', Faust: 'auf.+eigen', Fell: 'ohr+über.', Finger: 'saug, lang+mach',
     Flucht: 'ergreif, schlag', Frage: 'in.+komm, in.+stell, außer.', Fuß: 'fass, freiem., großem.+leb, gutem.+steh, gespannt', Gedanke: 'mach', Gefahr: 'lauf', Glocke: 'groß+häng', Gras: 'ins.+beiß',
     Haar: 'zu.+berge, in.+den.+lieg, herbei~zieh/zog, kein+gut', Hals: 'über.+kopf, voll', Hand: 'auf.+der.+lieg, ins.+feuer', Hase: 'pfeffer, gute.+nacht', Haut: 'aus.+fahr, heil, steck',
     Herz: 'sich.+fass, stein+vom., ans.+leg, ans.+wachs', Hose: 'voll., in.+die.+geh', Hund: 'auf.+den.+komm, begrab', Hut: '^der.+auf., unter.+einen.', Kapitel: 'für.+sich.', Katze: 'sack',
-    Kirsche: 'gut.+ess', Knie: 'übers.', Kopf: 'zerbrech, hals+über., wachs, wasch, zu~sag, kragen, vor.+stoß', Korb: 'geb, hol', Kragen: 'platz, an.+geh, kopf', Kreuz: 'zu.+kriech', Kuh: 'vom.+eis.',
+    Kirsche: 'gut.+ess', Knie: 'übers.', Kopf: 'zerbrech, hals+über., wachs, wasch, zu~sag, kragen, vor.+stoß', Korb: 'geb, hol, bekomm/bekam', Kragen: 'platz, an.+geh, kopf', Kreuz: 'zu.+kriech', Kuh: 'vom.+eis.',
     Laden: 'schmeiß', Land: '^an., ^ans., ^aufs., ^dem.+auf.', Licht: 'hinters.', Linie: 'in.+erster., auf.+ganz', Loch: 'pfeif', Löffel: 'ab~geb', Lüge: 'straf', Meinung: 'geig', Mittag: '^zu.',
     Mund: 'auf.+gefallen., über.+fahr, voll.+nehm, stopf, verbrenn/verbrann, nach.+dem.+red', Nacht: '^heute.', Nagel: 'häng', Nase: 'voll., vorn., hoch.+trag, tanz, bind, herum~führ, an.+führ',
-    Ohr: 'spitz, steif, beid+über., übers., hinter.+schreib, faustdick', Pfeife: 'tanz', Rand: 'band.', Rauch: 'schall', Rechnung: 'trag, strich', Regen: 'trauf', Reihe: 'tanz', Rücken: 'in.+den.+fall, stärk',
+    Ohr: 'spitz, steif, beid+über., übers., hinter.+schreib, faustdick', Pfeife: 'tanz', Pfeffer: 'wachs', Rand: 'band.', Rauch: 'schall', Rechnung: 'trag, strich', Regen: 'trauf', Reihe: 'tanz', Rücken: 'in.+den.+fall, stärk',
     Sand: 'verlauf/verlief', Satz: '^einem.+mit.', Schatten: 'in.+stell, eigen+spring/sprang/sprung', Schatz: '^mein.', Schuh: 'schieb, drück', Schule: 'mach', Schulter: 'auf.+leichte.', Schwein: 'gehabt., ^kein.',
     Seele: 'aus.+sprech/sprich/sprach', Sorge: 'trag', Spiel: 'auf.+dem.+steh, ^aufs., ^im.', Spitze: 'auf.+treib', Sprache: '^zur.', Staat: 'mach', Staub: 'aus.+dem.+mach', Suppe: 'versalz', Stein: 'roll, brett, schwör/schwor',
-    Stirn: 'biet', Stuhl: 'zwischen.+zwei.', Tag: 'an.+den.+leg, in.+den.+hinein.', Teil: 'zum., nehm', Teufel: 'küche', Theater: 'mach', Tisch: 'reinen., unter.+fall', Topf: 'einen.+werf',
-    Tür: 'zwischen.+angel, ein~renn', Vogel: 'ab~schieß', Waffe: 'streck', Weg: 'leit, über.+trau, aus.+räum', Wein: '^reinen.', Welt: '^zur., schaff', Wind: 'in.+schlag', Wolke: 'aus.+fall',
+    Stirn: 'biet', Stuhl: 'zwischen.+zwei.', Tag: 'an.+den.+leg, in.+den.+hinein.', Teil: 'zum., nehm', Teufel: 'küche', Theater: 'mach', Tisch: 'reinen., unter.+fall', Tinte: 'in.+sitz/saß/säß', Topf: 'einen.+werf',
+    Tür: 'zwischen.+angel, ein~renn', Vogel: 'ab~schieß, ^einen.+hab/hat', Waffe: 'streck', Wasser: '^ins.+fall', Weg: 'leit, über.+trau, aus.+räum', Wein: '^reinen.', Welt: '^zur., schaff', Wind: 'in.+schlag', Wolke: 'aus.+fall',
     Wort: 'ins.+fall, ergreif, führ, ab~schneid/schnitt', Wurm: 'drin.', Wurst: 'um.+geh, mir./dir./ihm./ihr./uns./euch./ihnen.', Zahn: 'auf.+fühl, zu~leg, haar', Zaun: 'streit+brech', Zeit: '^zur.', Ärmel: 'schüttel+aus.'
   };
   const meanings = {
