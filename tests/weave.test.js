@@ -27,7 +27,13 @@ Das Reisen ist schön, die Reisen sind lang. => Das Reisen ist [beautiful], die 
 Ihr Haar war nass vom Regen. => Ihr [hair] war [wet] vom [rain].`.split('\n');
 let bad = 0;
 for (const l of T) { const [a, b] = l.split(' => '), r = W.weave(a); if (r !== b) { bad++; console.log('expected ' + b + '\n     got ' + r + '\n'); } }
+// One word per sentence: it must stay German ("keep") or turn into exactly this English form.
+const traps = require('./traps.json');
+for (const [de, word, want] of traps) { const h = W.scan(de).filter(k => k.de === word), got = h.length ? h.map(k => k.en).join('|') : 'keep'; if (got.toLowerCase() !== want.toLowerCase()) { bad++; console.log(`${word}: expected ${want}, got ${got}\n     ${de}\n`); } }
+// Every line in cues.js must belong to a noun of the word file.
+const cues = require('../cues.js'), nouns = new Set(W.words.filter(w => w[2] === 'n').map(w => w[0]));
+for (const k of ['idioms', 'meanings', 'needs']) for (const g in cues[k]) if (!nouns.has(g)) { bad++; console.log('cues.js: no such noun: ' + g); }
 const s = [[W.scan('Der Hund sah die Katze. Die Katze sah den Hund.')], [W.scan('Der Hund schlief im Haus.')]], id = g => W.words.findIndex(w => w[0] === g);
 const p = plan(s, { known: new Set([id('Hund')]), off: new Set([id('Katze')]), level: 1, pace: 14, words: W.words });
 assert.deepStrictEqual(p[id('Hund')], [0, 0, 0]); assert(!(id('Katze') in p)); assert(p[id('sehen')][2] === 1);
-console.log(bad ? bad + ' wrong' : T.length + ' sentences fine'); process.exit(bad ? 1 : 0);
+console.log(bad ? bad + ' wrong' : T.length + traps.length + ' sentences fine'); process.exit(bad ? 1 : 0);

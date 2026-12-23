@@ -19,6 +19,7 @@ The app speaks German and says "du", because its readers are German speakers lea
 | `index.html`, `app.css` | The two screens: home (yellow, like a school edition) and reading page (German black, English blue) |
 | `app.js` | Shelf, reading page, word card, practice, settings, sound, storage |
 | `weave.js` | Decides which German words can be English in a sentence, and in what form. Also `plan()`: when each new word arrives. Runs in Node too, for the tests |
+| `cues.js` | Idioms and second meanings: next to which words a noun stays German ("die Nase voll", "Laden" as a shutter) |
 | `book.js` | Opens EPUB, TXT, HTML and pasted text. Copies only harmless elements out of a book, never scripts or attributes |
 | `pdfbook.js` | Turns PDF pages back into running text |
 | `words.de-en.json` | The word file, made by `wordfile/build.py`. Never edit it by hand |
@@ -72,7 +73,13 @@ Flags: `!` also a surname, needs an article. `~` the bare adjective is safe anyw
 
 Each word is spoken after a short sentence and cut out, because Kokoro slurs single words. Words that sound different by meaning have their own key: `read|p` (past), `lives|n` (noun). `soundKey()` in `app.js` picks them.
 
-**A fix for a wrong swap.** Add the sentence with the right result to `tests/weave.test.js`, see it fail, then change `noun`, `adj`, `verb` or `other` in `weave.js`, or drop the form in `build.py` (`DROP`). If no rule can tell the meanings apart, take the word out of the list.
+**A fix for a wrong swap.** Add the sentence to `tests/traps.json` as `["sentence", "word", "keep"]` (or the right English form instead of `keep`), see it fail, then fix it in the right place:
+
+- an idiom or a second meaning of a noun: a line in `cues.js`, how to write one stands at the top of the file
+- grammar (particles, sich, zu + infinitive, articles): `noun`, `verb`, `adj` or `other` in `weave.js`
+- a wrong gender or a form that belongs to another word: `wordfile/fixes.py`, then run it. `noun` trusts the gender: "das Bauer" is not the farmer
+
+If nothing can tell the meanings apart, take the word out of the list. Then look at what the change does to the sample book: a rule that also takes away many right swaps is too broad.
 
 **A file format.** Write a function that returns the book shape above and call it from `open()` in `book.js`. Add the ending to `accept` in `index.html` and to the note under the buttons. Errors the reader should see: `err('…')` says in German what is wrong and what works instead. Anything big is loaded only when needed, as pdf.js is.
 
@@ -82,7 +89,7 @@ Each word is spoken after a short sentence and cut out, because Kokoro slurs sin
 
 ## Tests
 
-    node tests/weave.test.js                 # 25 sentences with traps, 1 second
+    node tests/weave.test.js                 # about 400 sentences with traps, 1 second
     python3 tests/app_test.py [folder]       # clicks through the app in Chrome, 15 seconds, saves screenshots
     python3 tests/pdf_test.py                # the sample book as PDF in 5 layouts, word for word
     python3 tests/pdf_test.py my.pdf         # what the import makes of a file of yours

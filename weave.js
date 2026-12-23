@@ -2,12 +2,40 @@
    Rule of thumb: when the sentence does not make the meaning clear, the German word stays. */
 (function (root) {
   'use strict';
+  const CUES = typeof module !== 'undefined' && module.exports ? require('./cues.js') : (root.NB || {}).cues;
   const set = s => new Set(s.split(' '));
   const WORD = /[A-Za-zÀ-ÖØ-öø-ÿŒœ]+(?:[-’'][A-Za-zÀ-ÖØ-öø-ÿŒœ]+)*/g;
-  const PARTICLES = set('ab an auf aus bei da dar ein entgegen empor entlang fehl fest fort frei heim her herab heran herauf heraus herbei herein herum herunter hervor hin hinab hinauf hinaus hinein hinüber hinunter hinzu inne kennen los mit nach nieder statt teil über um unter vor voran voraus vorbei vorüber weg weiter wieder zu zurück zusammen auseinander aneinander');
+  const PARTICLES = set('ab an auf aus bei da dar ein entgegen empor entlang fehl fest fort frei heim her herab heran herauf heraus herbei herein herum herunter hervor hin hinab hinauf hinaus hinein hinüber hinunter hinzu inne kennen los mit nach nieder statt teil über um unter vor voran voraus vorbei vorüber weg weiter wieder zu zurück zusammen auseinander aneinander umher hinterher herüber beiseite davon zurecht hoch leid preis übrig');
   const CONJ = set('und oder aber sondern denn');
   const SEIN = set('ist sind war waren bin bist seid sei seien wäre wären warst gewesen sein wurde wurden wird werden würde bleibt blieb blieben scheint schien schienen');
-  const REFL = set('mich dich sich uns euch');
+  const REFL = { mich: 'ich', mir: 'ich', dich: 'du', dir: 'du', uns: 'wir', euch: 'ihr' };       // reflexive with this subject
+  const SUBJ = set('ich du er sie es wir ihr man wer niemand jemand der das');
+  const RMORE = set('fragen drücken erlauben schicken schreiben denken fürchten erhalten stören holen');  // with sich another meaning, like flag r
+  const WIEDER = set('kommen holen finden erkennen bringen bekommen sehen');                         // "kam wieder", but "lächelte wieder"
+  const PRICE = /^(geld|mark|euro|pfennig|groschen|taler|gulden|kronen|franken|dollar|cent|viel|mehr|weniger|wenig|nichts|was|wie|leben|zeit|mühe|kopf|preis|münze|pfund|summe|vermögen)/;      // otherwise "kosten" may be tasting
+  const ZU = set('bleiben stehen wissen verstehen gehen suchen');                                   // "wusste zu lenken" is not "knew"
+  const SUB = set('als weil wenn dass daß obwohl ob wie nachdem bevor ehe während da damit bis sobald solange indem um ohne statt der die das dem den dessen deren was wer wo wohin woher warum');
+  const AUX = set('war waren hat hatte hatten habe haben ist sind bin wird werden wurde wurden kann konnte konnten muss mußte musste mussten will wollte wollten soll sollte sollten darf durfte durften mag mochte ließ ließen');
+  const STRONG = /^(trat|stieg|griff|hob|hielt|trug|schlug|bot|bog|kroch|schlich|riss|riß|schnitt|sank|strich|trieb|wandte|tat|that|gab|hing|lud|fuhr|zog|ließ|sprang|stieß|traf|wies|goss|goß|floss|floß|schoss|schoß|glitt|schritt|fing|empfing|blies|lieh|pfiff|schwieg|wog|mied)(en)?$/;
+  const NOTVERB = set('heute bitte sitte letzte dritte erste zweite rechte linke gute alte gestern unten hinten mitten oben eben neben gegen wegen zwischen ihnen denen allen vielen einen keinen meinen deinen seinen ihren unseren euren jeden diesen jenen den wen beiden anderen einigen wenigen selten zusammen drinnen draußen morgen dagegen deswegen außen innen');
+  // Nouns: a neighbour that points to another meaning, or a form that has no good English.
+  const LOW = set('macht wolle weg wegen fest feste reis dank morgen laut trotz kraft ehe haut stahl verbot gebet stolz spitze breite tiefe stille wüste wunde grenze reise reihe ehre fliege pflanze kette schere zahl siege befehle hefte heften kreuze stiere winden berge bergen kreise morde orten lande landen küsse stürme feiern mauern regeln klingeln zweifeln knien tanz koch');                               // at the start of a sentence also another word
+  const PLACE = set('Hof Burg');                                                                    // "aus Hof", "nach Burg": towns
+  const NOPLURAL = set('breads wools moneys helps bloods behaviours lightnings smokes fogs laughters honeys milks magics thunders griefs airs natures faiths supports sugars salts');
+  const NEEDART = set('Witz');                                                                      // "mit Witz" is wit, "ein Witz" a joke
+  const INN = /(gasthaus|gasthof|gaststätte|wirtshaus|wirtschaft|hotel|schenke|herberge|apotheke|schänke|weinstube)$/;
+  const GENDER = {                                                                                  // "das Bauer" is a cage, "die Flur" a field
+    m: set('der dem des den ein eines einem einen am im zum vom beim'), f: set('die der eine einer zur'), n: set('das dem des ein eines einem am im zum vom beim ins ans aufs durchs fürs ums')
+  };
+  const fits = (d, x) => {
+    if (!GENDER[x]) return true;
+    if (GENDER[x].has(d)) return true;
+    if (SG.has(d) && /^(am|im|zum|vom|beim|ins|ans|aufs|durchs|fürs|ums|zur|das|dem|des|ein|eines|einem|einen|eine|einer)$/.test(d)) return false;
+    if (d === 'die' || d === 'den' || d === 'der') return false;
+    const m = /^(dies|jen|jed|welch|manch|kein|mein|dein|sein|ihr|unser|eu(?:e)?r)(e|em|en|er|es)?$/.exec(d);
+    if (!m) return true;
+    return { undefined: 'mn', e: 'f', em: 'mn', en: 'm', er: /^(dies|jen|jed|welch|manch)$/.test(m[1]) ? 'mf' : 'f', es: 'mn' }[m[2]].includes(x);
+  };
   const SG = set('das dem des ein eines einem einen eine einer kein keinem keines im am zum zur vom beim ins ans jeder jede jedes jedem jeden dieses diesem jenes jenem welches welchem manches manchem mein dein sein ihr unser euer meinem deinem seinem ihrem unserem unserm eurem meines deines seines ihres unseres eures aufs durchs fürs ums');
   const PL = set('zwei drei vier fünf sechs sieben acht neun zehn elf zwölf zwanzig dreißig vierzig fünfzig hundert tausend viele vielen vieler alle allen aller einige einigen einiger mehrere mehreren mehrerer wenige wenigen beide beiden beider sämtliche andere anderen');
   const DIE = set('die diese jene meine deine seine ihre unsere eure keine welche manche solche');
@@ -32,6 +60,8 @@
       t[i].start = i === 0 || /[.!?…:»«„“”"‚‘›‹–—\n]/.test(gap);  // may be the start of a sentence
       t[i].brk = i === 0 || /[^\s]/.test(gap);                     // a clause may end before it
       t[i].num = /\d\s*$/.test(gap);
+      t[i].stop = i === 0 || /[.!?…:;\n]/.test(gap);                // a sentence ends before it
+      t[i].quote = /[»«›‹„“”"]/.test(gap);
       t[i].l = t[i].w.toLowerCase();
     }
     return t;
@@ -40,7 +70,9 @@
   function Weaver(data) {
     const W = data.words, F = data.forms;
     const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k) ? o[k] : null;
-    const isAdjForm = w => { const f = own(F, w); return !!f && f.some(x => W[x[0]][2] === 'a'); };
+    // Books from before 1901: Thür, Muth, roth. The new spelling is looked up when the old one is unknown.
+    const look = w => own(F, w) || (/th/i.test(w) ? own(F, w.replace(/th/g, 't').replace(/^Th/, 'T')) : null);
+    const isAdjForm = w => { const f = look(w); return !!f && f.some(x => W[x[0]][2] === 'a'); };
 
     function clause(t, i) {               // indexes of the clause around word i
       let a = i, b = i;
@@ -52,6 +84,67 @@
       let b = i;
       while (b + 1 < t.length && !t[b + 1].brk && !CONJ.has(t[b + 1].l)) b++;
       return b;
+    }
+    function isVerb(t, k) {               // could word k be the verb of its clause?
+      const l = t[k].l;
+      if (isCap(t[k].w) || NOTVERB.has(l)) return false;
+      if (AUX.has(l) || STRONG.test(l)) return true;
+      const f = look(l);
+      if (f) return f.some(x => W[x[0]][2] === 'v');
+      return /..(te|ten|tet|test)$/.test(l);
+    }
+    function part(t, i) {                 // the words that belong to verb i: "setzte sich und | schrieb einen Brief"
+      const [a, b] = clause(t, i); let x = a, y = b;
+      for (let k = i - 1, v = false; k > a; k--) if (CONJ.has(t[k].l)) { for (let j = a; j < k; j++) if (isVerb(t, j)) v = true; if (v) { x = k + 1; break; } }
+      for (let k = i + 1, v = false; k < b; k++) if (CONJ.has(t[k].l)) { for (let j = k + 1; j <= b; j++) if (isVerb(t, j)) v = true; if (v) { y = k - 1; break; } }
+      return [x, y];
+    }
+    const opens = (t, a) => SUB.has(t[a].l) || a + 1 < t.length && PREP.has(t[a].l) && /^(der|die|das|dem|den|denen|dessen|deren|welche[mnrs]?)$/.test(t[a + 1].l) && !(a + 2 < t.length && isCap(t[a + 2].w));
+    function split(t, i, c, g) {             // "sah … aus": does the verb at i have a particle further on?
+      const loose = k => !isCap(t[k].w) && PARTICLES.has(t[k].l) && (t[k].l !== 'wieder' || WIEDER.has(g));
+      let z = partEnd(t, i);
+      if (z > i && loose(z)) return true;
+      const [a0, b0] = clause(t, i);
+      if (i > a0 && (t[i - 1].l === 'zu' || z === i && opens(t, a0))) return false;   // "zu fragen", "als er kam": nothing follows
+      if (c.i) for (let k = a0; k <= b0; k++) if (k !== i && isVerb(t, k)) return false;
+      while (z + 1 < t.length && !t[z + 1].stop && !t[z + 1].quote) {                                  // "sah gesund und munter aus", "kam, als es hell war, zurück"
+        let a = z + 1; const comma = t[a].brk; z = a;
+        while (z + 1 < t.length && !t[z + 1].brk && !CONJ.has(t[z + 1].l)) z++;
+        if (CONJ.has(t[a].l)) a++;
+        if (a > z || comma && opens(t, a)) continue;
+        let v = false; for (let k = a; k <= z; k++) if (isVerb(t, k)) v = true;
+        if (!v && loose(z)) return true;
+        if (v) return false;
+      }
+      return false;
+    }
+    function infinitive(t, k) {
+      const l = t[k].l;
+      if (l === 'sein' || l === 'tun' || l === 'thun') return true;
+      if (isCap(t[k].w) && !t[k].start || NOTVERB.has(l) || POSS.test(l) || PL.has(l) || PREP.has(l)) return false;
+      const f = look(l);
+      if (f && !f.some(x => W[x[0]][2] === 'v')) return false;
+      return /..(en|ern|eln)$/.test(l);
+    }
+    function zuInf(t, i) {                // "wusste das Schiff zu lenken", "bleibt abzuwarten"
+      const [a, b] = part(t, i);
+      for (let k = a; k <= b; k++) {
+        if (k === i || k + 1 === i) continue;
+        if (/^(ab|an|auf|aus|bei|dar|durch|ein|fest|fort|her|hin|los|mit|nach|um|vor|weg|wieder|zu|zurück|heraus|hinein|zusammen).*zu..+(en|ern|eln)$/.test(t[k].l)) return true;
+        if (t[k].l === 'zu' && k < b && infinitive(t, k + 1) && (k + 1 === b || k + 2 === i || CONJ.has(t[k + 2].l))) return true;
+      }
+      return false;
+    }
+    function reflexive(t, a, b) {
+      for (let k = a; k <= b; k++) {
+        if (t[k].l === 'sich') return true;
+        const s = Object.prototype.hasOwnProperty.call(REFL, t[k].l) && REFL[t[k].l];
+        if (!s || k > a && PREP.has(t[k - 1].l)) continue;                          // "nach mir"
+        let other = false, same = false;
+        for (let j = a; j <= b; j++) { if (t[j].l === s) same = true; else if (j !== k && (SUBJ.has(t[j].l) || isCap(t[j].w) && !t[j].start)) other = true; }
+        if (same || !other) return true;
+      }
+      return false;
     }
     function beforeNoun(t, i) {           // is an adjective at i followed by its noun?
       for (let k = i + 1; k < t.length && k <= i + 3; k++) {
@@ -74,13 +167,44 @@
       return null;
     }
 
+    function elsewhere(t, i, g) {         // idioms and second meanings, see cues.js
+      const [a, b] = clause(t, i);
+      let x = i, y = i;
+      while (!t[x].stop) x--;
+      while (y + 1 < t.length && !t[y + 1].stop) y++;
+      const any = (from, to, f) => { for (let k = from; k <= to; k++) if (k !== i && f(t[k].l)) return true; return false; };
+      const need = own(CUES.needs, g);
+      if (need && !any(x, y, l => need.split(' ').includes(l))) return true;
+      const starts = (l, q) => q.endsWith('.') ? l === q.slice(0, -1) : l.startsWith(q) || l.startsWith('ge' + q);
+      const forms = q => q.split('/').flatMap(v => (own(CUES.stems, v) || v).split('/'));
+      const cue = q => {
+        if (q[0] === '^') return i > a && starts(t[i - 1].l, q.slice(1));
+        const [p, v] = q.split('~');
+        if (!v) return any(a, b, l => forms(q).some(f => starts(l, f)));
+        return forms(v).some(f => any(a, b, l => [p, p + 'ge', p + 'zu'].some(h => l.startsWith(h + f))) || any(a, b, l => l.startsWith(f)) && any(a, b, l => l === p));
+      };
+      const id = own(CUES.idioms, g), me = own(CUES.meanings, g);
+      return !!id && id.split(', ').some(q => q.split('+').every(cue)) || !!me && me.split(' ').some(m => any(x, y, l => m[0] === '*' ? l.includes(m.slice(1)) : l.startsWith(m)));
+    }
+
+    const nextIs = (t, i, re) => i + 1 < t.length && re.test(t[i + 1].w);
     function noun(t, i, e, c) {
       const [g, en, , x, , , flags] = W[e], tk = t[i], prev = t[i - 1], next = t[i + 1];
       const det = determiner(t, i);
       if (prev && tk.tight && isCap(prev.w) && !prev.start) return null;             // "Peter Wolf", "Frau Stein"
       if (prev && tk.tight && /^(Herr|Herrn|Frau|Fräulein|Doktor|Dr)$/.test(prev.w)) return null;
-      if (flags.includes('!') && (!det || (det.prep && !/^(am|im|zum|zur|vom|beim|ins|ans)$/.test(det.d)))) return null;
-      if (tk.start && !det && own(F, tk.l)) return null;
+      if (flags.includes('!') && (tk.w === g || c.s || c.g || tk.w === 'Bergen') && (!det || (det.prep && !/^(am|im|zum|zur|vom|beim|ins|ans)$/.test(det.d)))) return null;
+      if (tk.start && !det && (own(F, tk.l) || LOW.has(tk.l))) return null;
+      if (!det && prev && tk.tight && PLACE.has(tk.w) && /^(aus|nach|in|bis|bei|von)$/.test(prev.l) || det && det.prep && PLACE.has(tk.w) && !SG.has(det.d)) return null;
+      if (c.s && prev && tk.tight && prev.l === 'zu') return null;                                     // "zu Fuß", "zu Mute", "zu Felde"
+      if (g === 'Morgen' && det && (det.d === '#' || PL.has(det.d))) return null;                      // "zwanzig Morgen Land"
+      if (g === 'Loch' && nextIs(t, i, /^(Ness|Lomond)$/)) return null;
+      if (NEEDART.has(g) && c.s && (!det || det.prep)) return null;
+      if (det && /^(zum|zur)$/.test(det.d) && det.at > 0 && INN.test(t[det.at - 1].l)) return null;       // "Gasthof zum Adler"
+      if (det && tk.w === g && g !== 'Geschwister' && g !== 'Weihnachten' && !c.p && det.d !== '#' && !PREP.has(det.d) && !fits(det.d, x)) return null;
+      if (det && (x === 'm' || x === 'f') && !c.p && /^(ein|kein|mein|dein|sein|ihr|unser|euer)$/.test(det.d) && det.at < i - 1 && /[^e]es$|ees$/.test(prev.l)) return null;   // "ein goldenes Bauer"
+      if (c.p && NOPLURAL.has(c.p) && !c.s) return tk.w === g ? en : null;
+      if (elsewhere(t, i, g)) return null;
       const nextName = next && next.tight && isCap(next.w) && !POLITE.has(next.w);
       if ((g === 'Frau' || g === 'Mann') && nextName) return null;
       if (g === 'Tag' && next && /^(aus|ein|für)$/.test(next.l)) return null;
@@ -92,6 +216,7 @@
       if (c.s && c.p) {
         const d = det && !det.prep ? det.d : null;
         if (!d) return tk.w !== g && !c.g ? c.p : null;
+        if (NOPLURAL.has(c.p)) return SG.has(d) ? c.s : null;
         if (d === '#' || PL.has(d)) return c.p;
         if (SG.has(d)) return c.s;
         if (DIE.has(d)) return x === 'f' ? null : c.p;
@@ -124,11 +249,16 @@
       const [a, b] = clause(t, i);
       const has = f => { for (let k = a; k <= b; k++) if (k !== i && f(t[k].l)) return true; return false; };
       if (!c.n || c.p || c.i) {           // finite: "sah … aus" is not "saw"
-        const z = partEnd(t, i);
-        if (z > i && PARTICLES.has(t[z].l)) return null;
+        if (split(t, i, c, g)) return null;
       }
-      if (flags.includes('r') && has(l => REFL.has(l))) return null;
-      if (flags.includes('e') && near(set('es'))) return null;
+      if ((flags.includes('r') || RMORE.has(g)) && reflexive(t, ...part(t, i))) return null;
+      if (flags.includes('e') && (near(set('es')) || prev && !t[i].brk && /^(das|dies|alles)$/.test(prev.l) && g !== 'finden' && g !== 'zeigen')) return null;
+      if (ZU.has(g) && zuInf(t, i)) return null;
+      if (g === 'bekommen' || g === 'erhalten') for (const k of [b, partEnd(t, i)]) if (k > i && !isCap(t[k].w) && (/^(ab|an|auf|aus|bei|dar|ein|her|hin|los|mit|nach|über|um|vor|weg|zu|zurück)?ge..+(t|en)$/.test(t[k].l) || (look(t[k].l) || []).some(x => x[1].n))) return null;   // "bekam einen Streich gespielt"
+      if (g === 'verstehen' && near(set('es'))) return null;                                          // "verstand es, zu …"
+      if (g === 'gehen' && has(l => /^(verloren|kaputt|unter|zugrunde)$/.test(l))) return null;
+      if (g === 'schließen' && has(l => /^(aus|daraus|hieraus|woraus)$/.test(l))) return null;        // "schloss daraus" is "concluded"
+      if (g === 'kosten' && !has(l => PRICE.test(l))) return null;
       if (flags.includes('b') && has(l => /^(stehen|sitzen|liegen|übrig)$/.test(l))) return null;
       if (g === 'stehen' && has(l => /^(bleib|blieb|geblieben)/.test(l))) return null;
       if (g === 'kennen' && has(l => /^(ge)?lern/.test(l))) return null;
@@ -149,14 +279,22 @@
       if (g === 'alles' && /^(das|dies|dem|all)$/.test(pl)) return null;
       if (g === 'acht' && /^(geben|gab|gibt|haben|außer|nehmen)$/.test(nl || pl)) return null;
       if (g === 'zusammen' && partEnd(t, i) === i) return null;
+      if (g === 'muss' || /^k(ann|onnte)/.test(g)) {
+        const [a, b] = clause(t, i), z = partEnd(t, i);
+        if (g === 'muss') { for (let k = a; k <= b; k++) if (/^(nicht|kein(e|em|en|er|es)?)$/.test(t[k].l)) return null; }                         // "muss nicht" is not "must not"
+        else {
+          if (!(z > i && infinitive(t, z) || b > i && infinitive(t, b) || i > a && infinitive(t, i - 1))) return null;                             // "er kann Französisch"
+          if (g !== 'kann') for (let k = a + 1; k <= b; k++) if (/^(haben|sein)$/.test(t[k].l) && k !== i && (/^ge.+(t|en)$/.test(t[k - 1].l) || (look(t[k - 1].l) || []).some(x => x[1].n))) return null;   // "konnte gesehen haben"
+        }
+      }
       return c['0'];
     }
 
     function resolve(t, i) {              // -> [word number, English text] or null
       const tk = t[i];
       if (tk.w.length < 2 || tk.w === tk.w.toUpperCase()) return null;
-      let list = own(F, tk.w), low = false;
-      if (!list && tk.start && isCap(tk.w)) { list = own(F, tk.l); low = true; }
+      let list = look(tk.w), low = false;
+      if (!list && tk.start && isCap(tk.w)) { list = look(tk.l); low = true; }
       if (!list && !low) return null;
       let hit = null;
       for (const [e, c] of list || []) {
