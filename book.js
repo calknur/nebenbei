@@ -1,4 +1,4 @@
-/* Nebenbei – opens EPUB, TXT and HTML files in the browser. Nothing is uploaded. */
+/* Nebenbei – opens EPUB, TXT and HTML files and pasted text (PDF: pdfbook.js) in the browser. Nothing is uploaded. */
 (function (root) {
   'use strict';
   const td = e => new TextDecoder(e);
@@ -86,13 +86,14 @@
 
   const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   function decode(buf) { try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch { return td('windows-1252').decode(buf); } }
-  function txt(buf, name) {
-    const s = decode(buf).replace(/\r\n?/g, '\n').replace(/\u00ad/g, '');
-    const paras = (/\n\s*\n/.test(s) ? s.split(/\n\s*\n/) : s.split('\n')).map(p => p.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  /* plain text: blank lines separate paragraphs; where the lines are long, every line is one */
+  function fromText(text, name) {
+    const s = text.replace(/\r\n?/g, '\n').replace(/\u00ad/g, ''), one = p => p.replace(/\s+/g, ' ').trim();
+    const paras = (/\n\s*\n/.test(s) ? s.split(/\n\s*\n/).flatMap(b => { const l = b.split('\n'); return l.some(x => x.length > 120) ? l : [b]; }) : s.split('\n')).map(one).filter(Boolean);
     const chapters = []; let cur = null, n = 0;
     const isHead = p => p.length < 60 && /^(kapitel|teil|prolog|epilog|vorwort|nachwort|buch)\b|\bkapitel\b|^[IVXLC]+\.?$|^\d{1,3}\.?$/i.test(p);
     for (const p of paras) {
-      if (!cur || isHead(p) || n > 5000) { cur = { title: isHead(p) ? p : '', html: '' }; chapters.push(cur); n = 0; }
+      if (!cur || isHead(p) || n > (cur.title ? 15000 : 5000)) { cur = { title: isHead(p) ? p : '', html: '' }; chapters.push(cur); n = 0; }
       cur.html += isHead(p) ? `<h2>${esc(p)}</h2>` : `<p>${esc(p)}</p>`; n += p.split(' ').length;
     }
     return { title: name, author: '', lang: '', chapters: chapters.filter(c => c.html), images: {} };
@@ -101,12 +102,12 @@
     const d = new DOMParser().parseFromString(decode(buf), 'text/html'), c = toHtml(d.body);
     return { title: (d.title || name).trim(), author: '', lang: (d.documentElement.lang || '').toLowerCase(), chapters: [{ title: '', html: c.html }], images: {} };
   }
-  async function open(file) {
+  async function open(file, tell) {
     const buf = await file.arrayBuffer(), name = file.name.replace(/\.[^.]+$/, ''), head = new Uint8Array(buf, 0, Math.min(4, buf.byteLength));
     if (head[0] === 0x50 && head[1] === 0x4b) return epub(buf);
-    if (head[0] === 0x25 && head[1] === 0x50) throw err('PDF geht noch nicht. Nimm das Buch als EPUB oder TXT.');
-    if (/\.(azw3?|mobi|kfx|prc)$/i.test(file.name)) throw err('Kindle-Dateien gehen nicht. Nimm das Buch als EPUB oder TXT.');
-    return /\.x?html?$/i.test(file.name) ? page(buf, name) : txt(buf, name);
+    if (head[0] === 0x25 && head[1] === 0x50) return root.NB.openPdf(buf, name, tell);
+    if (/\.(azw3?|mobi|kfx|prc)$/i.test(file.name)) throw err('Kindle-Dateien gehen nicht. Nimm das Buch als EPUB, PDF oder TXT.');
+    return /\.x?html?$/i.test(file.name) ? page(buf, name) : fromText(decode(buf), name);
   }
-  root.NB = Object.assign(root.NB || {}, { openBook: open });
+  root.NB = Object.assign(root.NB || {}, { openBook: open, fromText });
 })(self);

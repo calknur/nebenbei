@@ -88,6 +88,7 @@ fieldset{border:0;margin:20px 0 0;padding:0}legend{padding:0;margin-bottom:8px;f
 .hint{color:var(--soft);font-size:16px;margin-top:6px}
 .list button{display:block;width:100%;text-align:left;min-height:46px;padding:8px 0;border-bottom:1px solid var(--line)}.list [aria-current]{font-weight:700;color:var(--en)}
 .quote{font:400 20px/1.6 Literata,Georgia,serif;margin-top:16px}.quote mark{background:var(--gelb);color:var(--on);padding:0 3px}
+form.paste textarea{height:min(46dvh,20em)}form.paste .btn{margin-top:12px;width:100%}
 #toast{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9;width:max-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--paper);padding:12px 16px}
 @media(min-width:900px){.top{padding:48px 40px 56px}.shelf,.mine,#home footer{padding-inline:40px}#page{padding-top:48px}#books{grid-template-columns:repeat(auto-fill,170px)}}
 @media(prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(16px);opacity:0}}}

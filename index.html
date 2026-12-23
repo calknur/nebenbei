@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Nebenbei</title>
-<meta name="claude:search" content="Nebenbei is a free e-book reader in German that weaves English words into the reader's own German books. You open an EPUB or text file or start Kafka's Die Verwandlung, read on, and tap an English word to see its German meaning, with optional quizzes. Yellow booklet-style shelf, plain white reading page. A language learning reader, also known as a diglot weave reader.">
+<meta name="claude:search" content="Nebenbei is a free e-book reader in German that weaves English words into the reader's own German books. You open an EPUB, PDF or text file, paste a text or start Kafka's Die Verwandlung, read on, and tap an English word to see its German meaning, with optional quizzes. Yellow booklet-style shelf, plain white reading page. A language learning reader, also known as a diglot weave reader.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Lies dein eigenes Buch und lern nebenbei Englisch.">
 <meta name="theme-color" content="#ffd60a">
@@ -20,10 +20,11 @@
     <p class="say">Lies dein eigenes Buch auf Deutsch. Nach und nach stehen englische Wörter darin. Tipp eines an, wenn du es nicht erkennst.</p>
     <div class="acts">
       <label class="btn main" for="file" id="pick">Buch öffnen</label>
-      <input type="file" id="file" class="vh" accept=".epub,.txt,.html,.htm,.xhtml,application/epub+zip,text/plain,text/html">
+      <input type="file" id="file" class="vh" accept=".epub,.pdf,.txt,.html,.htm,.xhtml,application/epub+zip,application/pdf,text/plain,text/html">
+      <button class="btn" id="paste">Text einfügen</button>
       <button class="btn" id="sample">Mit Kafka ausprobieren</button>
     </div>
-    <p class="note">EPUB, TXT oder HTML ohne Kopierschutz. Dein Buch bleibt auf diesem Gerät.</p>
+    <p class="note">EPUB, PDF, TXT oder HTML ohne Kopierschutz. Dein Buch bleibt auf diesem Gerät.</p>
     <p class="note bad" id="msg" role="alert" hidden></p>
   </section>
   <section class="shelf" id="shelf" hidden>
@@ -62,6 +63,7 @@
 <p id="toast" role="status" hidden></p>
 <script src="weave.js"></script>
 <script src="book.js"></script>
+<script src="pdfbook.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

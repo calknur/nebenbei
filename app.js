@@ -119,11 +119,21 @@
   const say = m => { $('msg').textContent = m || ''; $('msg').hidden = !m; };
   async function take(get, btn) {
     const old = btn.textContent; say(''); btn.textContent = 'Wird vorbereitet …';
-    try { const b = await add(await get()); await open(b.id); } catch (e) { console.error(e); say(e.friendly ? e.message : 'Die Datei lässt sich nicht öffnen. Versuch es mit einem EPUB ohne Kopierschutz oder einer TXT-Datei.'); }
+    try { const b = await add(await get(n => btn.textContent = `Wird gelesen … ${n} %`)); await open(b.id); } catch (e) { console.error(e); say(e.friendly ? e.message : 'Die Datei lässt sich nicht öffnen. Versuch es mit einem EPUB oder PDF ohne Kopierschutz oder einer TXT-Datei.'); }
     btn.textContent = old;
   }
-  $('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) take(() => NB.openBook(f), $('pick')); };
-  addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) take(() => NB.openBook(f), $('pick')); });
+  $('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) take(tell => NB.openBook(f, tell), $('pick')); };
+  addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) take(tell => NB.openBook(f, tell), $('pick')); });
+  /* pasted text: the first line gives the title */
+  let draft = '';
+  const nameOf = t => { const l = t.trim().split('\n')[0].replace(/\s+/g, ' ').trim(), w = l.split(' '); return l.length <= 70 ? l.replace(/[.:]$/, '') : w.slice(0, 7).join(' ') + ' …'; };
+  $('paste').onclick = () => {
+    const d = dlg('Text einfügen'), f = el('form', 'paste'), a = el('textarea'), b = el('button', 'btn main', 'Lesen'), m = el('p', 'hint', 'Zum Beispiel ein Artikel oder ein Kapitel auf Deutsch. Der Text bleibt auf diesem Gerät.');
+    a.id = 'pasted'; a.setAttribute('aria-label', 'Dein Text'); a.placeholder = 'Text hier einfügen'; a.value = draft; a.lang = 'de'; b.disabled = !draft.trim();
+    a.oninput = () => { draft = a.value; b.disabled = !draft.trim(); };
+    f.onsubmit = async e => { e.preventDefault(); const t = draft; if (!t.trim()) return; b.disabled = true; closeDlg(); await take(async () => NB.fromText(t, nameOf(t)), $('paste')); if ($('msg').hidden) draft = ''; };
+    f.append(m, a, b); d.append(f); a.focus();
+  };
   $('sample').onclick = async () => { const b = (await books.all()).find(b => b.sample); b ? open(b.id) : take(async () => Object.assign(await (await fetch('samples/verwandlung.json')).json(), { images: {}, sample: true }), $('sample')); };
 
   /* ---------- reading ---------- */
@@ -161,7 +171,7 @@
       }
       for (let k = use.length - 1; k >= 0; k--) { const h = use[k], q = parts.filter(x => x[1] <= h.a).pop(); if (q && h.b <= q[1] + q[0].data.length) mark(q[0], h.a - q[1], h.b - q[1], () => { const s = span(h, h.fresh); s.h = h; return s; }); }
     });
-    $('where').textContent = c.title ? (B.chapters.length > 1 && /^([IVXLC]+|\d+)\.?$/.test(c.title) ? `${B.title}, ${c.title}` : c.title) : `${B.title}, Abschnitt ${ci + 1}`;
+    $('where').textContent = c.title ? (B.chapters.length > 1 && /^([IVXLC]+|\d+)\.?$/.test(c.title) ? `${B.title}, ${c.title}` : c.title) : B.chapters.length > 1 ? `${B.title}, Abschnitt ${ci + 1}` : B.title;
     $('prev').disabled = !ci; $('next').textContent = ci + 1 < B.chapters.length ? 'Weiter' : 'Buch beenden';
     const n = train(true); $('train').hidden = !n; $('train').textContent = n === 1 ? 'Ein Wort üben' : n + ' Wörter üben';
     B.pos = [ci, at || 0];

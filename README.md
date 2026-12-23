@@ -8,7 +8,8 @@
 
 ## What it does
 
-- Opens EPUB, TXT and HTML files without copy protection. The book stays on your device; nothing is uploaded and there is no account.
+- Opens EPUB, PDF, TXT and HTML files without copy protection, and any text you paste. The book stays on your device; nothing is uploaded and there is no account.
+- Turns PDF pages back into running text: it joins hyphenated words, drops page numbers and running headers, and finds the chapters.
 - Shows the German word in small type above an English word the first time it appears. After that, tap the word to see its meaning or hear it.
 - Says every word aloud with a recorded British voice, a man's or a woman's. The recordings are part of the project, so it sounds the same on every device and works offline once loaded.
 - Asks questions only if you want it to: pick the answer or type it. Each chapter ends with an optional practice round using its own sentences.
@@ -50,7 +51,8 @@ Tap it and choose "Passt hier nicht". The home page then has a list you can copy
 
 - German books and English words only.
 - It teaches words, not grammar or word order: "Er *could* nicht *sleep*" is still a German sentence.
-- No PDF or Kindle files.
+- PDF works for books with real text. Scanned pages are refused, and tables or complicated layouts come out messy.
+- No Kindle files.
 - Words with several common meanings (Schloss, Bank, Zug) are left out for now.
 
 ---
@@ -59,7 +61,7 @@ Tap it and choose "Passt hier nicht". The home page then has a list you can copy
 
 **Lies dein eigenes Buch und lern nebenbei Englisch.** Nebenbei ist ein kostenloser E-Book-Reader für den Browser. Er tauscht in deinem deutschen Buch einzelne Wörter gegen englische aus und bringt beim Lesen nach und nach neue dazu.
 
-- Öffnet EPUB, TXT und HTML ohne Kopierschutz. Dein Buch bleibt auf deinem Gerät, ein Konto brauchst du nicht.
+- Öffnet EPUB, PDF, TXT und HTML ohne Kopierschutz und jeden Text, den du einfügst. Dein Buch bleibt auf deinem Gerät, ein Konto brauchst du nicht.
 - Beim ersten Mal steht das deutsche Wort klein über dem englischen. Danach tippst du das Wort an, wenn du die Bedeutung sehen oder es hören willst. Jedes Wort ist mit einer britischen Stimme aufgenommen, wahlweise Mann oder Frau.
 - Fragen gibt es nur, wenn du sie einschaltest: auswählen oder eintippen. Am Ende jedes Kapitels kannst du die Wörter üben.
 - Passt ein Wort nicht, tipp es an und wähle »Passt hier nicht«. Die Liste auf der Startseite kannst du kopieren und hier als Issue schicken.
@@ -68,6 +70,7 @@ Tap it and choose "Passt hier nicht". The home page then has a list you can copy
 
 - Code: MIT, see [LICENSE](LICENSE).
 - Word file (`words.de-en.json` and `wordfile/words_*.txt`): [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Word forms come from [Wiktionary](https://en.wiktionary.org), extracted by [kaikki.org / wiktextract](https://kaikki.org). The frequency order comes from [wordfreq](https://github.com/rspeer/wordfreq) by Robyn Speer, whose data include SUBTLEX and other sources listed there.
+- PDF reading: [pdf.js](https://github.com/mozilla/pdf.js) by Mozilla, Apache 2.0, in `vendor/pdfjs/`.
 - Voices: made with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), Apache 2.0. Pronunciations mostly from its dictionary, [misaki](https://github.com/hexgrad/misaki), Apache 2.0.
 - Fonts: [Literata](https://github.com/googlefonts/literata) and [Archivo Narrow](https://github.com/Omnibus-Type/ArchivoNarrow), SIL Open Font License 1.1, see `fonts/`.
 - Sample book: Franz Kafka, *Die Verwandlung* (1915), public domain.
