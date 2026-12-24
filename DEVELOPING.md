@@ -95,6 +95,14 @@ Also Claude's call, 24 Dec 2026: with "Erst fragen" on, a word that is new in th
 
 **A setting.** Give it a default in `S` at the top of `app.js` and a `seg(…)` line in the settings dialog. If it changes which words appear, add it to `sig()` and call `replan()`.
 
+**Donations.** Off until there is a donation page, and then set in three places, which the app test compares:
+
+1. `app.js`, second line: `const GIVE = 'https://ko-fi.com/NAME';`
+2. `.github/FUNDING.yml`: `ko_fi: NAME`. GitHub then shows its own "Sponsor" button.
+3. `README.md`: the link, in the English and the German part.
+
+Never enter a name before the account exists: somebody else could register it and get the money. The app shows a small link at the bottom of the start page, and a button under the books once a chapter has been read. Never on the reading page, and no script, picture or counter from the donation site. If you publish your own version, put in your own link or empty it.
+
 **Another language.** The word file is one pair, the grammar rules in `weave.js` are for German text. Another target language needs a new word list and new recordings. Another book language needs its own rules.
 
 ## Tests

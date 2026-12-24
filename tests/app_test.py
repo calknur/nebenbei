@@ -48,7 +48,21 @@ with sync_playwright() as p:
     g.locator('.cover', has_text='Die Verwandlung').click(); page(); g.wait_for_timeout(500); had = words(); c.route('**/words.de-en.json', newer); g.reload(); g.wait_for_selector('.cover'); g.locator('.cover', has_text='Die Verwandlung').click(); page(); g.wait_for_timeout(900); now = words()
     check(f'a new word file keeps the {len(set(had))} words already met', len(had) > 20 and not set(had) - set(now), sorted(set(had) - set(now))); c.unroute('**/words.de-en.json'); g.go_back(); g.reload(); g.wait_for_selector('#demo .en')
     miss = g.evaluate("""async()=>{const d=await(await fetch('words.de-en.json')).json(),v=(await(await fetch('voice/index.json')).json()).words,m=new Set();for(const w of d.words)if(!(w[1].toLowerCase() in v))m.add(w[1]);for(const f in d.forms)for(const x of d.forms[f])for(const k in x[1])if(!(x[1][k].toLowerCase() in v))m.add(x[1][k]);return[...m]}""")
-    check('every English form is recorded', not miss, miss); check("the device's own voice was never needed", g.evaluate('DEV') == 0); check('nothing is wider than the screen', g.evaluate('document.documentElement.scrollWidth') <= 360); check('no script errors', not errors, errors); b.close()
+    check('every English form is recorded', not miss, miss); check("the device's own voice was never needed", g.evaluate('DEV') == 0); check('nothing is wider than the screen', g.evaluate('document.documentElement.scrollWidth') <= 360); 
+    code = open(ROOT + '/app.js').read(); live = re.search(r"const GIVE = '(.*?)';", code)[1]; fund = ROOT + '/.github/FUNDING.yml'; fund = open(fund).read() if os.path.exists(fund) else ''; readme = open(ROOT + '/README.md').read()
+    check('the donation link is the same in app, README and FUNDING.yml, or in none', (live in readme and live.split('/')[-1] in fund and live.startswith('https://')) if live else not fund and 'ko-fi' not in readme, live)
+    def giving(link):                                    # the app with this donation link, on a new device
+        c2 = b.new_context(viewport=dict(width=360, height=740), has_touch=True, is_mobile=True, service_workers='block'); c2.route('**/app.js', lambda r: r.fulfill(body=code.replace(f"const GIVE = '{live}'", f"const GIVE = '{link}'"), content_type='text/javascript'))
+        q = c2.new_page(); q.on('pageerror', lambda e: errors.append(str(e))); seen = []; c2.on('request', lambda r: seen.append(r.url)); q.goto(g.url); q.wait_for_selector('#demo .en'); return c2, q, seen
+    visible = lambda q: [a.inner_text() for a in q.locator('[data-give]').all() if a.is_visible()]
+    def read(q): q.click('#sample'); q.wait_for_selector('#read:not([hidden])'); q.wait_for_timeout(300); r = visible(q); q.click('#next'); q.wait_for_timeout(300); q.click('#back'); q.wait_for_selector('.cover'); return r
+    c2, q, _ = giving(''); read(q); check('without a donation link nothing about donations shows', not visible(q) and 'spende' not in q.inner_text('body').lower()); c2.close()
+    c2, q, seen = giving('https://example.org/nebenbei'); check('a new reader only sees the small donation link at the bottom', visible(q) == ['Für Nebenbei spenden'], visible(q)); check('no donation link on the reading page', read(q) == []); check('after a chapter the shelf shows it', visible(q) == ['Spenden', 'Für Nebenbei spenden'], visible(q))
+    if SHOTS: q.wait_for_timeout(300); q.locator('#give').scroll_into_view_if_needed(); q.screenshot(path=os.path.join(SHOTS, 'give.png'), full_page=True)
+    check('the donation site is not contacted before a tap', not any('example.org' in u for u in seen)); c2.route('https://example.org/**', lambda r: r.fulfill(body='ok'))
+    with c2.expect_page() as new: q.locator('#give a').click()
+    new.value.wait_for_url('https://example.org/nebenbei'); check('a tap opens the donation page in a new tab', q.is_visible('#home')); check('donation part not wider than the screen', q.evaluate('document.documentElement.scrollWidth') <= 360); c2.close()
+    check('no script errors', not errors, errors); b.close()
 
 # What only a phone does: turning it, the keyboard, the back key, long paragraphs on a small screen
 PLACE = """()=>{const p=document.elementFromPoint(180,90).closest('#page p'),c=document.caretRangeFromPoint(40,100),r=document.createRange();if(!p)return null;r.setStart(p,0);r.setEnd(c.startContainer,c.startOffset);

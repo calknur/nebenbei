@@ -1,6 +1,7 @@
 /* Nebenbei – the app: shelf, reading page, word card, practice, settings. */
 (async function () {
   'use strict';
+  const GIVE = '';                          // donation page, https://… – as long as it is empty, the app never mentions donations
   const $ = id => document.getElementById(id), html = document.documentElement;
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
   const X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>';
@@ -117,8 +118,10 @@
     off.forEach(k => { const li = el('li'), b = el('button', '', 'Wieder auf Englisch'); b.onclick = () => { S.off = S.off.filter(x => x !== k); save(); mine(full); }; li.append(el('span', '', words[ids.get(k)][0]), b); $('words').append(li); });
     (full ? met : met.slice(0, 24)).forEach(([k]) => { const w = words[ids.get(k)], li = el('li'), b = el('b', '', w[1]); b.lang = 'en-GB'; li.append(b, el('span', '', w[0])); $('words').append(li); });
     $('more').hidden = full || met.length <= 24;
+    $('give').hidden = !(GIVE && met.length);   // asked only once a chapter has been read, and never on the reading page
   }
   $('more').onclick = () => mine(true);
+  if (GIVE) { document.querySelectorAll('[data-give]').forEach(a => { a.href = GIVE; a.target = '_blank'; a.rel = 'noopener noreferrer'; }); $('giveto').textContent = `Öffnet ${new URL(GIVE).hostname}.`; $('givefoot').hidden = false; }
   const noteText = () => S.notes.map(n => `${n.de} → ${n.en}\n   ${n.s}`).join('\n');
   $('copy').onclick = async () => { try { await navigator.clipboard.writeText(noteText()); toast('Liste kopiert.'); } catch { const b = $('copybox'); b.hidden = false; b.value = noteText(); b.focus(); b.select(); } };
   $('clear').onclick = () => { S.notes = []; save(); mine(false); };
