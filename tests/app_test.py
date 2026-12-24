@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Clicks through the whole app on a phone-sized screen: python3 tests/app_test.py [folder for screenshots]"""
-import json, os, sys, tempfile, zipfile
+import json, os, re, sys, tempfile, zipfile
 from playwright.sync_api import sync_playwright
 from common import ROOT, serve, browser, check, done
 D = tempfile.mkdtemp(); SHOTS = sys.argv[1] if len(sys.argv) > 1 else None
@@ -35,9 +35,10 @@ with sync_playwright() as p:
     g.locator('#page .en').nth(6).click(); check('a tap shows the meaning', g.locator('#card .mean').count() == 1); shot('card'); g.click('#card .say2'); g.wait_for_function('PLAYED>0', timeout=8000); check('the word is spoken by Fable', any('voice/fable/' in u for u in asked))
     g.click('#set'); g.locator('#dlg .seg button', has_text='Frau').click(); g.wait_for_function('PLAYED>1', timeout=8000); check('Emma can be chosen', any('voice/emma/' in u for u in asked)); shot('settings')
     g.locator('#dlg .seg button', has_text='Viele').click(); g.wait_for_timeout(700); g.locator('#dlg .seg button', has_text='Erst fragen').click(); g.click('#dlg .x'); m = g.locator('#page .en').count(); check('"Viele" brings more words', m > n, m)
-    g.locator('#page .en').nth(9).click(); check('the question has four answers', g.locator('#card .opts .btn').count() == 4); g.locator('#card .opts .btn').first.click(); check('the answer is judged', g.locator('#card .verdict').count() == 1)
+    new = g.locator('#page .en:has(rt)').first; new.click(); check('a word that is new here is explained, not asked', g.locator('#card .opts').count() == 0 and g.locator('#card .mean').count() == 1); g.keyboard.press('Escape')
+    old = g.locator('#page .en:not(:has(rt))'); old.nth(2).click(); check('the question has four answers', g.locator('#card .opts .btn').count() == 4); g.locator('#card .opts .btn').first.click(); check('the answer is judged', g.locator('#card .verdict').count() == 1)
     g.click('text=Passt hier nicht'); check('a wrong word goes back to German', g.locator('#page .en').count() == m - 1, g.locator('#page .en').count())
-    g.locator('#page .en').nth(3).click(); g.locator('#card .opts .btn').first.click(); g.click('text=Auf Deutsch lassen'); g.wait_for_timeout(700)
+    old.nth(1).click(); g.locator('#card .opts .btn').first.click(); g.click('text=Auf Deutsch lassen'); g.wait_for_timeout(700)
     g.click('#set'); g.locator('#dlg .seg button', has_text='Eintippen').click(); g.click('#dlg .x'); g.click('#train'); g.fill('.typ input', 'xyz'); g.keyboard.press('Enter'); check('practice shows the right answer', 'Richtig wäre' in g.inner_text('#dlg .verdict')); shot('practice'); g.click('#dlg .x')
     g.evaluate('scrollTo(0,3000)'); g.wait_for_timeout(700); g.reload(); g.wait_for_selector('.cover'); check('books stay after a reload', g.locator('.cover').count() == 4, g.locator('.cover').count()); check('noted words are listed', 'notiert' in g.inner_text('#notesay')); shot('shelf')
     g.locator('.cover', has_text='Die Verwandlung').click(); page(); g.wait_for_timeout(500); check('reading goes on where it stopped', g.evaluate('scrollY') > 1500, g.evaluate('scrollY')); g.go_back(); g.wait_for_timeout(300); check('the back key leads to the shelf', g.is_visible('#home'))
@@ -48,4 +49,32 @@ with sync_playwright() as p:
     check(f'a new word file keeps the {len(set(had))} words already met', len(had) > 20 and not set(had) - set(now), sorted(set(had) - set(now))); c.unroute('**/words.de-en.json'); g.go_back(); g.reload(); g.wait_for_selector('#demo .en')
     miss = g.evaluate("""async()=>{const d=await(await fetch('words.de-en.json')).json(),v=(await(await fetch('voice/index.json')).json()).words,m=new Set();for(const w of d.words)if(!(w[1].toLowerCase() in v))m.add(w[1]);for(const f in d.forms)for(const x of d.forms[f])for(const k in x[1])if(!(x[1][k].toLowerCase() in v))m.add(x[1][k]);return[...m]}""")
     check('every English form is recorded', not miss, miss); check("the device's own voice was never needed", g.evaluate('DEV') == 0); check('nothing is wider than the screen', g.evaluate('document.documentElement.scrollWidth') <= 360); check('no script errors', not errors, errors); b.close()
+
+# What only a phone does: turning it, the keyboard, the back key, long paragraphs on a small screen
+PLACE = """()=>{const p=document.elementFromPoint(180,90).closest('#page p'),c=document.caretRangeFromPoint(40,100),r=document.createRange();if(!p)return null;r.setStart(p,0);r.setEnd(c.startContainer,c.startOffset);
+  const f=r.cloneContents();f.querySelectorAll('rt').forEach(x=>x.remove());return [[...document.querySelectorAll('#page p')].indexOf(p),f.textContent.length]}"""
+with sync_playwright() as p:
+    b = browser(p); c = b.new_context(viewport=dict(width=360, height=740), has_touch=True, is_mobile=True); g = c.new_page(); errors = []; g.on('pageerror', lambda e: errors.append(str(e))); size = lambda w, h: (g.set_viewport_size(dict(width=w, height=h)), g.wait_for_timeout(700))
+    pick = lambda t: (g.click('#set'), g.locator('#dlg .seg button', has_text=t).last.click(), g.wait_for_timeout(900), g.click('#dlg .x'), g.wait_for_timeout(500))
+    g.goto(serve()); g.wait_for_selector('#demo .en'); g.click('#sample'); g.wait_for_selector('#read:not([hidden])'); g.wait_for_timeout(400); g.evaluate('scrollTo(0,9000)'); g.wait_for_timeout(700); was = g.evaluate(PLACE)
+    def same(what): now = g.evaluate(PLACE); check(f'{what} keeps the place', was and now and now[0] == was[0] and abs(now[1] - was[1]) < 110, (was, now))
+    check('the test stands deep inside a long paragraph', was and was[1] > 300, was)
+    pick('Sehr groß'); same('a bigger font'); pick('Viele'); same('another number of words'); pick('Klein'); same('a smaller font'); size(740, 360); same('turning the phone'); size(360, 740); same('turning it back')
+    g.click('#back'); g.click('.cover'); g.wait_for_selector('#read:not([hidden])'); g.wait_for_timeout(600); same('closing and opening the book')
+    g.evaluate('scrollTo(0,12000)'); g.wait_for_timeout(60); was = g.evaluate(PLACE); g.click('#back'); g.click('.cover'); g.wait_for_selector('#read:not([hidden])'); g.wait_for_timeout(600); same('leaving right after scrolling')
+    s = g.evaluate("[...document.querySelectorAll('#page .en')].map(e=>[e.h.s[0]+e.h.de+e.h.s[1],e.closest('p,h1,h2').textContent])"); full = json.load(open(ROOT + '/samples/verwandlung.json'))['chapters'][0]['html']
+    clean = lambda t: t.replace('\u00ad', ''); words = set(re.findall(r'\w+', clean(full))); torn = [x for x, _ in s if set(re.findall(r'\w+', clean(x))) - words]; check('practice sentences are never cut inside a word', len(s) > 300 and not torn, torn[:3])
+    g.click('#set'); g.locator('#dlg .seg button', has_text='Eintippen').click(); g.click('#dlg .x'); g.click('#train'); size(360, 384); y = g.evaluate("(()=>{const r=document.querySelector('.typ input').getBoundingClientRect();return[r.top,r.bottom,innerHeight]})()"); check('the answer field stays above the keyboard', 0 < y[0] and y[1] < y[2], y); size(360, 740)
+    escape = "addEventListener('keydown',e=>{if(e.key==='Escape')e.stopImmediatePropagation()},true)"      # without the app's own Escape key only the system's close signal is left, the same one Android's back key sends
+    g.evaluate(escape); g.keyboard.press('Escape'); g.wait_for_timeout(200); check('the back key closes the dialog, not the book', g.is_hidden('#dlg') and g.is_visible('#read'))
+    g.click('#set'); g.locator('#dlg .seg button', has_text='Wenige').click(); g.wait_for_timeout(900); g.keyboard.press('Escape'); g.wait_for_timeout(200); check('also after a setting has redrawn the page', g.is_hidden('#dlg') and g.is_visible('#read'))
+    g.evaluate('scrollTo(0,0)'); g.locator('#page .en').nth(1).click(); g.keyboard.press('Escape'); g.wait_for_timeout(200); check('the back key closes the word card', g.is_hidden('#card') and g.is_visible('#read'))
+    check('the bar of the phone is white while reading', g.get_attribute('meta[name=theme-color]', 'content') == '#fff'); g.click('#back'); check('and yellow on the shelf', g.get_attribute('meta[name=theme-color]', 'content') == '#ffd60a')
+    size(320, 568); g.click('#paste'); g.fill('#pasted', 'Zwei\n\nDer alte Hund schlief im Garten.'); g.click('form.paste button'); g.wait_for_selector('#read:not([hidden])'); g.click('#back'); g.wait_for_selector('.cover'); check('two books side by side on a small phone', len({x['y'] for x in [g.locator('.cover').nth(i).bounding_box() for i in (0, 1)]}) == 1)
+    # Safari leaves the page as it is and lays the keyboard over it: a stand-in for its visualViewport
+    c2 = b.new_context(viewport=dict(width=390, height=760), has_touch=True, is_mobile=True); i = c2.new_page(); i.add_init_script("const t=new EventTarget();t.scale=1;t.height=760;t.offsetTop=0;Object.defineProperty(window,'visualViewport',{value:t});localStorage.nebenbei=JSON.stringify({mode:'type'})")
+    i.goto(serve()); i.wait_for_selector('#demo .en'); i.click('#sample'); i.wait_for_selector('#read:not([hidden])'); i.click('#train'); i.evaluate("visualViewport.height=420;visualViewport.dispatchEvent(new Event('resize'))"); i.wait_for_timeout(300)
+    y = i.evaluate("(()=>{const r=document.querySelector('.typ input').getBoundingClientRect(),d=document.getElementById('dlg').getBoundingClientRect();return[d.top,r.top,r.bottom,d.bottom]})()"); check('also where the keyboard lies over the page (Safari)', 0 <= y[0] and 0 < y[1] and y[2] < 420 and y[3] <= 421, y)
+    i.evaluate("visualViewport.offsetTop=280;visualViewport.dispatchEvent(new Event('scroll'))"); i.wait_for_timeout(200); y = i.evaluate("(()=>{const r=document.querySelector('.typ input').getBoundingClientRect(),d=document.getElementById('dlg').getBoundingClientRect();return[d.top,r.top,r.bottom,d.bottom]})()"); check('and when Safari has pushed the page up', y[0] >= 280 and y[2] < 700 and y[3] <= 701, y)
+    i.evaluate("visualViewport.offsetTop=0;visualViewport.height=760;visualViewport.dispatchEvent(new Event('resize'))"); check('the dialog comes down again', i.evaluate("document.getElementById('dlg').getBoundingClientRect().bottom") == 760); check('no script errors on the phone round', not errors, errors); b.close()
 done()

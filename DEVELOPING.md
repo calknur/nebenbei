@@ -52,7 +52,7 @@ The app speaks German and says "du", because its readers are German speakers lea
 
 Flags: `!` also a surname, needs an article. `~` the bare adjective is safe anywhere. Verbs: `r` skip with sich, `e` skip next to es, `b` skip with stehen, sitzen, liegen.
 
-**On the device.** `localStorage["nebenbei"]`: settings, `words` (`"Haus|n": {m: met, g: right, b: wrong}`), `off` (words left in German), `notes` (words marked "Passt hier nicht"). IndexedDB `nebenbei`, store `books`: one record per book with its chapters, `pos`, `intro`, `base` (words known when it was added), `no` (places where a swap was rejected). Words are stored by name, because their numbers change with every new word file. **Keep these names and shapes, or convert old data on load:** people have books in there.
+**On the device.** `localStorage["nebenbei"]`: settings, `words` (`"Haus|n": {m: met, g: right, b: wrong}`), `off` (words left in German), `notes` (words marked "Passt hier nicht"). IndexedDB `nebenbei`, store `books`: one record per book with its chapters, `pos` (chapter, paragraph, how far into it from 0 to 1; the third is missing in books from before 24 Dec 2026), `intro`, `base` (words known when it was added), `no` (places where a swap was rejected). Words are stored by name, because their numbers change with every new word file. **Keep these names and shapes, or convert old data on load:** people have books in there.
 
 ## Adding things
 
@@ -83,6 +83,14 @@ If nothing can tell the meanings apart, take the word out of the list. Then look
 
 Claude's calls, 23 Dec 2026, easy to change: "Rock" turns into "skirt" only next to a woman, because in older books it is a man's coat. "Tasche" stays German near clothes and hands, where it is a pocket. "muss nicht" stays German, because "must not" means something else. Old spellings (Thür, Muth, roth, häßlich) are read like the new ones.
 
+Also Claude's call, 24 Dec 2026: with "Erst fragen" on, a word that is new in this spot is explained and not asked, because its German meaning already stands above it.
+
+**Something on the reading page.** Most readers hold a phone, so look at it at 320 and 360 pixels, turned sideways, dark, and in "Sehr groß". What to keep:
+
+- Anything that changes the length of the text takes `place()` before and calls `goTo()` after, or the reader loses the page. One paragraph can fill several screens.
+- Sheets sit on `--kb`, the height of the keyboard, and are never higher than `--vh`, what is left above it. `keyboard()` sets both where the browser doesn't shrink the page by itself (Safari). It is tested with a stand-in, not yet on a real iPhone.
+- A new sheet calls `watch()` when it opens and `unwatch()` when it closes, so that Android's back key closes it and not the book.
+
 **A file format.** Write a function that returns the book shape above and call it from `open()` in `book.js`. Add the ending to `accept` in `index.html` and to the note under the buttons. Errors the reader should see: `err('…')` says in German what is wrong and what works instead. Anything big is loaded only when needed, as pdf.js is.
 
 **A setting.** Give it a default in `S` at the top of `app.js` and a `seg(…)` line in the settings dialog. If it changes which words appear, add it to `sig()` and call `replan()`.
@@ -92,7 +100,7 @@ Claude's calls, 23 Dec 2026, easy to change: "Rock" turns into "skirt" only next
 ## Tests
 
     node tests/weave.test.js                 # over 400 sentences with traps, 1 second
-    python3 tests/app_test.py [folder]       # clicks through the app in Chrome, 15 seconds, saves screenshots
+    python3 tests/app_test.py [folder]       # clicks through the app in Chrome, then what only a phone does, 40 seconds, saves screenshots
     python3 tests/pdf_test.py                # the sample book as PDF in 5 layouts, word for word
     python3 tests/pdf_test.py my.pdf         # what the import makes of a file of yours
 

@@ -22,6 +22,7 @@
   function theme() {
     const dark = S.theme === 'auto' ? (html.dataset.theme ? html.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches) : S.theme === 'dark';
     html.dataset.mode = dark ? 'dark' : 'light'; html.style.setProperty('--read', S.size + 'px');
+    document.querySelector('meta[name=theme-color]').content = getComputedStyle(html).getPropertyValue($('read').hidden ? '--gelb' : '--paper').trim();   // the phone's own bar matches the page
   }
   theme(); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', theme);
   new MutationObserver(theme).observe(html, { attributes: true, attributeFilter: ['data-theme'] });
@@ -96,7 +97,7 @@
   /* ---------- home ---------- */
   const share = b => { let a = 0, t = 0; b.chapters.forEach((c, i) => { t += c.n || 1; if (i < b.pos[0]) a += c.n || 1; }); if (b.end) return 100; return Math.min(99, Math.round((a + (b.frac || 0) * (b.chapters[b.pos[0]]?.n || 0)) / t * 100)); };
   async function home() {
-    document.title = 'Nebenbei'; $('read').hidden = true; $('home').hidden = false; hideCard(); closeDlg();
+    store(); document.title = 'Nebenbei'; $('read').hidden = true; $('home').hidden = false; theme(); hideCard(); closeDlg();
     const list = (await books.all()).sort((a, b) => (b.at || 0) - (a.at || 0)); $('shelf').hidden = !list.length; $('books').textContent = '';
     list.forEach(b => {
       const li = el('li'), c = el('button', 'cover k' + ([...b.title].reduce((n, x) => n + x.charCodeAt(0), 0) % 3)), p = share(b);
@@ -147,9 +148,9 @@
     B = await books.get(id); if (!B) return home();
     try { await plan(B); } catch (e) { say(e.message); return; }
     B.at = Date.now(); await books.put(B);
-    $('home').hidden = true; $('read').hidden = false; document.title = B.title;
+    $('home').hidden = true; $('read').hidden = false; theme(); document.title = B.title;
     if (location.hash !== '#lesen') { try { history.pushState(null, '', '#lesen'); } catch { location.hash = 'lesen'; } }
-    show(B.pos[0], B.pos[1]);
+    show(...B.pos);
   }
   addEventListener('popstate', () => { if (location.hash !== '#lesen' && !$('read').hidden) home(); });
   $('back').onclick = () => { try { if (location.hash === '#lesen') history.replaceState(null, '', location.pathname + location.search); } catch { } home(); };
@@ -160,7 +161,21 @@
     if (isNew) { const r = el('ruby', '', h.en), t = el('rt', '', h.de); t.lang = 'de'; r.append(t); s.append(r); } else s.textContent = h.en;
     return s;
   }
-  function show(ci, at) {
+  /* The place in the book: paragraph, and how far into it (0 to 1). Paragraphs can be several screens long on a phone. */
+  const LINE = 70, place = () => {
+    let i = blocks.findIndex(b => b.getBoundingClientRect().bottom > LINE + 10); if (i < 0) i = Math.max(0, blocks.length - 1);
+    const q = blocks[i]?.getBoundingClientRect(); return [i, q && q.height ? Math.min(1, Math.max(0, (LINE - q.top) / q.height)) : 0];
+  };
+  const goTo = (i, f) => { const q = (i || f) && blocks[i]?.getBoundingClientRect(); scrollTo(0, q ? q.top + scrollY - LINE + (f || 0) * q.height : 0); };
+  /* The sentence around a word. Too long: cut between two words, with dots. */
+  function around(t, h) {
+    let a = h.a, b = h.b; const starts = () => a === 0 || /[.!?…»“]\s$/.test(t.slice(Math.max(0, a - 2), a)) || t[a - 1] === '\n', ends = () => b >= t.length || /[.!?…\n]/.test(t[b]);
+    while (!starts() && h.a - a < 170) a--; while (!ends() && b - h.b < 130) b++;
+    let l = t.slice(a, h.a), r = t.slice(h.b, b + 1);
+    if (!starts()) l = '… ' + l.replace(/^\S*(\s+|$)/, '').replace(/^[^\p{L}\p{N}»„]+/u, ''); if (!ends()) r = r.replace(/(^|\s+)\S*$/, '').replace(/[\s,;:–-]+$/, '') + ' …';
+    return [l, r];
+  }
+  function show(ci, at, into) {
     const c = B.chapters[ci]; hideCard(); urls.forEach(URL.revokeObjectURL); urls = []; items = [];
     const page = $('page'); page.innerHTML = c.html;
     page.querySelectorAll('img').forEach(i => { const b = B.images && B.images[i.dataset.k]; if (b) { const u = URL.createObjectURL(b); urls.push(u); i.src = u; } else i.remove(); });
@@ -171,21 +186,24 @@
         const n = B.intro[h.id]; if (!n || n[0] > ci || (n[0] === ci && n[1] > pi) || B.no.includes(`${ci}:${pi}:${h.n}`)) continue;
         h.fresh = n[2] === 1 && n[0] === ci && n[1] === pi && !news.has(h.id); if (h.fresh) news.add(h.id);
         h.born = n[2] === 1 && n[0] === ci; h.at = `${ci}:${pi}:${h.n}`; use.push(h);
-        let a = h.a, b = h.b; while (a > 0 && !(/[.!?…»“]\s$/.test(t.slice(Math.max(0, a - 2), a)) || t[a - 1] === '\n') && h.a - a < 170) a--; while (b < t.length && !/[.!?…\n]/.test(t[b]) && b - h.b < 130) b++;
-        h.s = [(a && h.a - a >= 170 ? '… ' : '') + t.slice(a, h.a), t.slice(h.b, b + 1) + (b - h.b >= 130 ? ' …' : '')]; items.push(h);
+        h.s = around(t, h); items.push(h);
       }
       for (let k = use.length - 1; k >= 0; k--) { const h = use[k], q = parts.filter(x => x[1] <= h.a).pop(); if (q && h.b <= q[1] + q[0].data.length) mark(q[0], h.a - q[1], h.b - q[1], () => { const s = span(h, h.fresh); s.h = h; return s; }); }
     });
     $('where').textContent = c.title ? (B.chapters.length > 1 && /^([IVXLC]+|\d+)\.?$/.test(c.title) ? `${B.title}, ${c.title}` : c.title) : B.chapters.length > 1 ? `${B.title}, Abschnitt ${ci + 1}` : B.title;
     $('prev').disabled = !ci; $('next').textContent = ci + 1 < B.chapters.length ? 'Weiter' : 'Buch beenden';
     const n = train(true); $('train').hidden = !n; $('train').textContent = n === 1 ? 'Ein Wort üben' : n + ' Wörter üben';
-    B.pos = [ci, at || 0];
-    const go = () => { if (at && blocks[at]) scrollTo(0, blocks[at].getBoundingClientRect().top + scrollY - 70); else scrollTo(0, 0); }; go(); if (document.fonts) document.fonts.ready.then(go);
+    B.pos = [ci, at || 0, into || 0];
+    goTo(at, into); if (document.fonts) document.fonts.ready.then(() => { if (!$('read').hidden) goTo(B.pos[1], B.pos[2]); });
   }
-  let scT; addEventListener('scroll', () => {
-    if ($('read').hidden) return; clearTimeout(scT);
-    scT = setTimeout(() => { if ($('read').hidden || !B) return; let i = blocks.findIndex(b => b.getBoundingClientRect().bottom > 80); if (i < 0) i = blocks.length - 1; B.pos[1] = Math.max(0, i); B.frac = blocks.length ? i / blocks.length : 0; books.put(B); }, 400);
+  const keep = () => { const [i, f] = place(); B.pos = [B.pos[0], i, f]; B.frac = blocks.length ? (i + f) / blocks.length : 0; };
+  const store = () => { clearTimeout(scT); if (!$('read').hidden && B) books.put(B); };
+  let scT, wide = html.clientWidth; addEventListener('scroll', () => {
+    if ($('read').hidden || !B || html.clientWidth !== wide) return; clearTimeout(scT); keep();
+    scT = setTimeout(store, 400);
   }, { passive: true });
+  addEventListener('resize', () => { if (html.clientWidth === wide) return; wide = html.clientWidth; if (!$('read').hidden && B) goTo(B.pos[1], B.pos[2]); });   // turning the phone keeps the place
+  document.addEventListener('visibilitychange', () => { if (document.hidden) store(); });                    // a phone may end the app any time after this
   function finish(ci) {                     // words of a chapter count as met once it has been read
     if (B.done[ci]) return; B.done[ci] = 1;
     const n = new Map(); items.forEach(h => n.set(h.id, (n.get(h.id) || 0) + 1)); n.forEach((c, id) => rec(id).m += c); save();
@@ -196,12 +214,25 @@
   /* settings change: words already met stay, the rest of the book is planned again */
   async function replan() {
     save(); if (!B || $('read').hidden) return;
-    const [c, p] = B.pos; await plan(B); await books.put(B); show(c, p);
+    keep(); const at = B.pos; await plan(B); await books.put(B); show(...at);
   }
 
   /* ---------- word card ---------- */
   let on = null;
-  function hideCard() { $('card').hidden = true; if (on) on.classList.remove('on'); on = null; }
+  /* Android's back key closes the open card or dialog first (CloseWatcher, Chrome). Elsewhere it goes to the shelf as before. */
+  let watcher = null; const unwatch = () => { const w = watcher; watcher = null; if (w) w.destroy(); };
+  function watch() { if (watcher || !window.CloseWatcher) return; try { const w = watcher = new CloseWatcher(); w.onclose = () => { if (watcher !== w) return; watcher = null; $('dlg').hidden ? hideCard() : closeDlg(); }; } catch { } }
+  /* The keyboard covers the bottom of the screen: sheets move above it. Chrome shrinks the page by itself (viewport meta), Safari doesn't. */
+  const vv = window.visualViewport; let high = vv ? vv.height : 0;
+  function keyboard() {
+    const up = vv.scale < 1.05 && innerHeight - vv.height > 80, set = (n, v) => html.style.setProperty(n, v);
+    set('--kb', up ? Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)) + 'px' : '0px'); set('--vh', up ? Math.round(vv.height) + 'px' : '100dvh');
+    if (Math.abs(vv.height - high) < 2) return; high = vv.height;
+    const f = document.activeElement, d = f && f.closest('.sheet'); if (!d || !f.matches('input')) return;
+    d.scrollTop = d.scrollHeight; inView();
+  }
+  if (vv) { vv.addEventListener('resize', keyboard); vv.addEventListener('scroll', keyboard); }
+  function hideCard() { $('card').hidden = true; if ($('dlg').hidden) unwatch(); if (on) on.classList.remove('on'); on = null; }
   function head(box, h, close) {
     const r = el('div', 'head'), l = el('div'), w = el('span', 'word', h.en); w.lang = 'en-GB'; l.append(w);
     { const b = el('button', 'say2'); b.innerHTML = EAR; b.setAttribute('aria-label', 'Anhören'); b.onclick = () => speak(h.en, h.de); l.append(' ', b); }
@@ -221,14 +252,19 @@
     b.onclick = () => { S.notes.push({ de: h.de, en: h.en, s: (h.s[0] + h.de + h.s[1]).trim() }); save(); B.no.push(h.at); books.put(B); on.replaceWith(h.de); on = null; hideCard(); toast('Notiert. Die Liste steht unter »Deine Wörter«.'); };
     r.append(a, b); box.append(r);
   }
+  function inView() {                       // the tapped word stays above the card
+    if (!on || $('card').hidden) return; const r = on.getBoundingClientRect(), top = $('card').getBoundingClientRect().top;
+    const by = Math.min(r.bottom - top + 60, r.top - LINE);
+    if (r.bottom > top - 12 && by > 0) scrollBy({ top: by, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+  }
   function card(s) {
     const h = s.h; hideCard(); on = s; s.classList.add('on'); const box = $('card'), live = !$('read').hidden; box.textContent = ''; box.hidden = false;
     head(box, h, hideCard);
-    if (live && S.ask && !s.told) {
-      const done = ok => { s.told = 1; const r = rec(h.id); ok ? r.g++ : r.b++; save(); const v = el('p', 'verdict ' + (ok ? 'ok' : 'no'), ok ? 'Richtig.' : 'Nicht ganz.'); box.append(v); meaning(box, h, true); };
+    if (live && S.ask && !s.told && !h.fresh) {   // a fresh word has its meaning written above it, nothing to ask
+      const done = ok => { s.told = 1; const r = rec(h.id); ok ? r.g++ : r.b++; save(); const v = el('p', 'verdict ' + (ok ? 'ok' : 'no'), ok ? 'Richtig.' : 'Nicht ganz.'); box.append(v); meaning(box, h, true); inView(); };
       if (S.mode === 'choose') choices(box, words[h.id][0], others(h.id, 0), done); else typing(box, 'Was heißt das auf Deutsch?', 'de', v => okDe(h.id, h.de, v), done).focus();
     } else meaning(box, h, live);
-    const r = s.getBoundingClientRect(), top = innerHeight - box.offsetHeight; if (r.bottom > top - 12) scrollBy({ top: r.bottom - top + 60, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+    inView(); watch();
   }
   document.addEventListener('click', e => { const s = e.target.closest('.en'); if (s) return s === on ? hideCard() : card(s); if (!$('card').hidden && !$('card').contains(e.target) && e.target.isConnected) hideCard(); });
   document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('en')) { e.preventDefault(); card(e.target); } if (e.key === 'Escape') { $('dlg').hidden ? hideCard() : closeDlg(); } });
@@ -237,9 +273,9 @@
   let back = null;
   function dlg(title) {
     hideCard(); const d = $('dlg'); if (d.hidden) back = document.activeElement; d.textContent = ''; const h = el('div', 'head'), x = el('button', 'x'); x.innerHTML = X; x.setAttribute('aria-label', 'Schließen'); x.onclick = closeDlg; h.append(el('h2', '', title), x); d.append(h);
-    d.setAttribute('aria-label', title); d.hidden = $('veil').hidden = false; d.scrollTop = 0; x.focus({ preventScroll: true }); return d;
+    d.setAttribute('aria-label', title); d.hidden = $('veil').hidden = false; d.scrollTop = 0; x.focus({ preventScroll: true }); watch(); return d;
   }
-  function closeDlg() { $('dlg').hidden = $('veil').hidden = true; if (back && back.isConnected) back.focus({ preventScroll: true }); back = null; }
+  function closeDlg() { $('dlg').hidden = $('veil').hidden = true; unwatch(); if (back && back.isConnected) back.focus({ preventScroll: true }); back = null; }
   $('veil').onclick = closeDlg;
   $('toc').onclick = () => { const d = dlg(B.title), l = el('div', 'list'); B.chapters.forEach((c, i) => { const b = el('button', '', c.title || `Abschnitt ${i + 1}`); if (i === B.pos[0]) b.setAttribute('aria-current', 'true'); b.onclick = () => { closeDlg(); B.frac = 0; show(i); books.put(B); }; l.append(b); }); d.append(l); l.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' }); };
 
@@ -255,7 +291,7 @@
     seg(d, 'Beim Antippen', [[false, 'Bedeutung zeigen'], [true, 'Erst fragen']], () => S.ask, v => { S.ask = v; save(); });
     seg(d, 'Antworten', [['choose', 'Auswählen'], ['type', 'Eintippen']], () => S.mode, v => { S.mode = v; save(); });
     seg(d, 'Stimme', [['fable', 'Mann'], ['emma', 'Frau']], () => S.voice, v => { S.voice = v; save(); speak('language', 'Sprache'); });
-    seg(d, 'Schriftgröße', [[17, 'Klein'], [19, 'Mittel'], [22, 'Groß'], [26, 'Sehr groß']], () => S.size, v => { S.size = v; save(); theme(); });
+    seg(d, 'Schriftgröße', [[17, 'Klein'], [19, 'Mittel'], [22, 'Groß'], [26, 'Sehr groß']], () => S.size, v => { const at = place(); S.size = v; save(); theme(); if (!$('read').hidden) goTo(...at); });
     seg(d, 'Farben', [['auto', 'Wie das Gerät'], ['light', 'Hell'], ['dark', 'Dunkel']], () => S.theme, v => { S.theme = v; save(); theme(); });
   };
 
