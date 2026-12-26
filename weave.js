@@ -5,7 +5,7 @@
   const CUES = typeof module !== 'undefined' && module.exports ? require('./cues.js') : (root.NB || {}).cues;
   const set = s => new Set(s.split(' '));
   const WORD = /[A-Za-zÀ-ÖØ-öø-ÿŒœ]+(?:[-’'][A-Za-zÀ-ÖØ-öø-ÿŒœ]+)*/g;
-  const PARTICLES = set('ab an auf aus bei da dar ein entgegen empor entlang fehl fest fort frei heim her herab heran herauf heraus herbei herein herum herunter hervor hin hinab hinauf hinaus hinein hinüber hinunter hinzu inne kennen los mit nach nieder statt teil über um unter vor voran voraus vorbei vorüber weg weiter wieder zu zurück zusammen auseinander aneinander umher hinterher herüber beiseite davon zurecht hoch leid preis übrig');
+  const PARTICLES = set('ab an auf aus bei da dar ein entgegen empor entlang fehl fest fort frei heim her herab heran herauf heraus herbei herein herum herunter hervor hin hinab hinauf hinaus hinein hinüber hinunter hinzu inne kennen los mit nach nieder statt teil über um unter vor voran voraus vorbei vorüber weg weiter wieder zu zurück zusammen auseinander aneinander umher hinterher herüber beiseite davon zurecht hoch leid preis übrig wahr dran drauf rein raus rauf runter rüber ran bereit klar');
   const CONJ = set('und oder aber sondern denn');
   const SEIN = set('ist sind war waren bin bist seid sei seien wäre wären warst gewesen sein wurde wurden wird werden würde bleibt blieb blieben scheint schien schienen');
   const REFL = { mich: 'ich', mir: 'ich', dich: 'du', dir: 'du', uns: 'wir', euch: 'ihr' };       // reflexive with this subject
@@ -14,7 +14,7 @@
   const WIEDER = set('kommen holen finden erkennen bringen bekommen sehen');                         // "kam wieder", but "lächelte wieder"
   const LOOK = set('auf in nach zu über durch hinter unter aus an vor'), HARK = set('auf');
   const PRICE = /^(geld|mark|euro|pfennig|groschen|taler|gulden|kronen|franken|dollar|cent|(?:viel|mehr|weniger|wenig|nichts|was|wie)$|leben|zeit|mühe|kopf|preis|münze|pfund|summe|vermögen)/;      // otherwise "kosten" may be tasting
-  const ZU = set('bleiben stehen wissen verstehen gehen suchen');                                   // "wusste zu lenken" is not "knew"
+  const ZU = set('bleiben stehen wissen verstehen gehen suchen kommen');                                   // "wusste zu lenken" is not "knew"
   const SUB = set('als weil wenn dass daß obwohl ob wie nachdem bevor ehe während da damit bis sobald solange indem um ohne statt der die das dem den dessen deren was wer wo wohin woher warum');
   const AUX = set('war waren hat hatte hatten habe haben ist sind bin wird werden wurde wurden kann konnte konnten muss mußte musste mussten will wollte wollten soll sollte sollten darf durfte durften mag mochte ließ ließen');
   const STRONG = /^(trat|stieg|griff|hob|hielt|trug|schlug|bot|bog|kroch|schlich|riss|riß|schnitt|sank|strich|trieb|wandte|tat|that|gab|hing|lud|fuhr|zog|ließ|sprang|stieß|traf|wies|goss|goß|floss|floß|schoss|schoß|glitt|schritt|fing|empfing|blies|lieh|pfiff|schwieg|wog|mied)(en)?$/;
@@ -23,8 +23,8 @@
   const LOW = set('macht wolle weg wegen fest feste reis dank morgen laut trotz kraft ehe haut stahl verbot gebet stolz spitze breite tiefe stille wüste wunde grenze reise reihe ehre fliege pflanze kette schere zahl siege befehle hefte heften kreuze stiere winden berge bergen kreise morde orten lande landen küsse stürme feiern mauern regeln klingeln zweifeln knien tanz koch schmuck pfeifen mitten');                               // at the start of a sentence also another word
   const PLACE = set('Hof Burg');                                                                    // "aus Hof", "nach Burg": towns
   const NOPLURAL = set('breads wools moneys helps bloods behaviours lightnings smokes fogs laughters honeys milks magics strengths thunders griefs airs natures faiths supports sugars salts');
-  const NEEDART = set('Witz');                                                                      // "mit Witz" is wit, "ein Witz" a joke
-  const INN = /(gasthaus|gasthof|gaststätte|wirtshaus|wirtschaft|hotel|schenke|herberge|apotheke|schänke|weinstube)$/;
+  const NEEDART = set('Witz Nachricht Kunde');                                                       // "mit Witz" is wit, "ein Witz" a joke; "Nachricht geben" is news
+  const INN = /(gasthaus|gasthof|gaststätte|wirtshaus|wirtschaft|hotel|schenke|herberge|apotheke|schänke|weinstube)e?$/;
   const GENDER = {                                                                                  // "das Bauer" is a cage, "die Flur" a field
     m: set('der dem des den ein eines einem einen am im zum vom beim'), f: set('die der eine einer zur'), n: set('das dem des ein eines einem am im zum vom beim ins ans aufs durchs fürs ums')
   };
@@ -55,6 +55,20 @@
   const NOCOMP = set('unter hinter über wieder aber oder sicher bitter heiter munter finster sauber leer schwer teuer selber hier her vier der er wer jeder einer keiner dieser jener unser euer ihrer seiner meiner deiner außer immer');
   const AFTER = set('als wie genug für hat hatte hatten haben geworden er sie es ich du wir ihr man');                            // what may follow "er war müde"
   const OBJ = set('ihn mich dich etwas nichts jemand jemanden niemand niemanden');
+  const DATIVE = /^(mir|dir|ihm|ihnen|uns|euch)$/;
+  const TELL = { say: 'tell', said: 'told' }, SAY = { speak: 'say', speaks: 'says', spoke: 'said', spoken: 'said' };
+  const ANSWER = /^(antwort|lösung|ergebnis|aussprache|reihenfolge|schreibweise|übersetzung|zahl)/;   // correct; anything else "richtig" is right
+  const UPDOWN = /^(her|hin)(auf|aus|ab|ein|unter|über|an)/;                                         // "wieder heraus" is back out
+  // "kam ins Haus", but not "kam in Fahrt": verbs of moving and being somewhere stay German next to a noun that is no place, thing or person.
+  const PLACED = set('kommen gehen laufen fallen stehen liegen bringen bleiben springen fliegen');
+  const WHERE = set('in an auf aus zu unter über vor hinter neben zwischen bei durch um ins im am ans aufs zum zur beim vom von durchs');
+  const SOLID = new RegExp('(' + ('haus|häuser|stadt|städt|dorf|dörfer|zimmer|stube|küche|keller|garten|gärten|hof|höfe|straße|gasse|weg|platz|plätze|markt|kirche|schule|tür|türe|tor|fenster|treppe|stufe|brücke|wald|wälder|wiese|feld|felder|acker|berg|tal|täler|fluss|fluß|flusse|ufer|see|meer|'
+    + 'strand|insel|küste|boot|schiff|wagen|auto|zug|bus|bahnhof|bahnsteig|hotel|laden|büro|fabrik|gefängnis|bett|tisch|stuhl|stühle|sessel|sofa|bank|boden|wand|wände|mauer|ecke|schrank|regal|ofen|kamin|herd|feuer|baum|bäume|busch|gebüsch|gras|sand|schnee|regen|sonne|nebel|wasser|bach|erde|stein|grab|friedhof|turm|zaun|hügel|brunnen|'
+    + 'stall|scheune|hütte|schloss|schloß|schlosse|burg|palast|gasthaus|wirtshaus|schenke|kneipe|theater|kino|museum|rand|mitte|himmel|land|grenze|flur|gang|saal|raum|teller|kiste|korb|koffer|dach|balkon|fass|loch|graben|höhle|zelt|lager|käfig|nest|ast|zweig|dunkeln|dunkelheit|schreibtisch|spiegel|vorhang|park|amerika|europa|'
+    + 'holz|luft|körper|küchentisch|blume|blumen|buch|bienenstock|kragen|herde|gebirge|kreuz|deich|pfeiler|einfahrt|pforte|pult|wache|mole|kai|hafen|decke|teppich|tablett|geschirr|lampe|stein|felsen|fels|klippe|düne|eis|schatten|mond|wolke|leiter|bühne|kanzel|altar|zelle|schuppen|garage|werkstatt|parkplatz|spielplatz|schulhof|schwelle|terrasse|veranda|laube|theke|tresen|kanapee|couch|matratze|kissen|heu|stroh|laub|moos|blatt|blätter|hecke|kasten|schublade|truhe|sarg|gepäck|sattel|kutsche|karren|flugzeug|straßenbahn|aufzug|fabrik|mühle|ladentisch|schaufenster|'
+    + 'mutter|vater|frau|mann|männer|kind|kinder|mädchen|junge|arzt|onkel|tante|bruder|schwester|sohn|tochter|freund|freunde|freundin|leute|menschen|nachbar|lehrer|großvater|großmutter|oma|opa|eltern|könig|königin|hund|katze|pferd|pferde|wirt|bauer|bauern|krämer|knie|knien|rücken|bauch|füße|füßen').split('|').join('|') + ')(e|n|en|s|es|er|ern)?$');
+  const WHEN = /(weise|art|reihe|zeit|tag|tage|nacht|nächte|morgen|abend|mittag|jahr|monat|woche|stunde|minute|augenblick|moment|sommer|winter|herbst|frühling|uhr|mal|januar|februar|märz|april|mai|juni|juli|august|september|oktober|november|dezember|ostern|weihnachten|jahrhundert|mitternacht|ende|anfang|seite|nähe|hause|haus)(e|n|en|s|es)?$/;
+  const BARE = /^(wasser|gras|schnee|sand|regen|nebel|sonne|weihnachten|gold|silber|eis|erde|holz|papier|stein|seide|leder|butter|milch|honig|zucker|salz|frieden|freiheit|januar|februar|märz|april|mai|juni|juli|august|september|oktober|november|dezember|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|mitternacht|leuten|kaffee|tee|wein|bier|brot|staub|tinte|asche|stroh|dunkelheit|kälte|hitze|armut|gefahr|wahrheit|angst)$/;
   const isCap = w => w[0] !== w[0].toLowerCase();
   const adjEnd = w => /..(e|en|er|es|em)$/.test(w);
   const cap = s => s[0].toUpperCase() + s.slice(1);
@@ -123,8 +137,9 @@
         let a = z + 1; const comma = t[a].brk; z = a;
         while (z + 1 < t.length && !t[z + 1].brk && !CONJ.has(t[z + 1].l)) z++;
         if (CONJ.has(t[a].l)) a++;
-        if (a > z || comma && opens(t, a)) continue;
+        if (a > z) continue;
         let v = false; for (let k = a; k <= z; k++) if (isVerb(t, k)) v = true;
+        if (comma && opens(t, a) && (v || !loose(z))) continue;                                     // "fällt mir, wenn ich daran denke, der Name ein"
         if (!v && loose(z)) return true;
         if (v) return false;
       }
@@ -168,6 +183,7 @@
       }
       return to;
     }
+    const prev = (t, i, re) => i > 0 && !t[i].brk && re.test(t[i - 1].l);
     const has = (t, a, b, re) => { for (let k = a; k <= b; k++) if (re.test(t[k].l)) return true; return false; };
     function seesSomething(t, i) {        // an object, or "sah, wie …"; without one it is "looked" or "seemed"
       const [a, b] = part(t, i); let nouns = 0, subj = 0;
@@ -203,30 +219,76 @@
         const p = t[k - 1], l = p.l;
         if (/^andere[nrs]?$/.test(l) && k > 1 && /^\s+$/.test(p.gap) && (SG.has(t[k - 2].l) || DIE.has(t[k - 2].l) || DER.has(t[k - 2].l) || DEN.has(t[k - 2].l) || POSS.test(t[k - 2].l))) continue;   // "am anderen Ufer" is one shore
         if (SG.has(l) || PL.has(l) || DIE.has(l) || DER.has(l) || DEN.has(l) || POSS.test(l)) return { d: l, at: k - 1 };
+        if (/.(zehn|zig|ßig|hundert|tausend)$/.test(l)) return { d: '#', at: k - 1 };
         if (isCap(p.w) || !(adjEnd(l) && l.length > 3)) return PREP.has(l) ? { d: l, at: k - 1, prep: true } : null;
       }
       return null;
     }
 
-    function elsewhere(t, i, g) {         // idioms and second meanings, see cues.js
-      const [a, b] = clause(t, i);
+    const compiled = new Map();           // the lines of cues.js for one word, taken apart once
+    function cuesFor(g) {
+      let c = compiled.get(g);
+      if (c) return c;
+      const forms = q => q.split('/').flatMap(v => (own(CUES.stems, v) || v).split('/'));
+      const one = q => {
+        if (/^[§^<>]/.test(q)) return { at: q[0], q: q.slice(1) };
+        const [p, v] = q.split('~');
+        return v ? { at: '~', p, f: forms(v), all: forms(v).flatMap(h => [p + h, p + 'ge' + h, p + 'zu' + h]) } : { at: '', f: forms(q) };
+      };
+      const id = own(CUES.idioms, g) || own(CUES.phrases, g), me = own(CUES.meanings, g), need = own(CUES.needs, g);
+      c = { id: id ? id.split(', ').map(p => p.split('+').map(one)) : [], me: me ? me.split(' ') : [], need: need ? need.split(' ') : null };
+      compiled.set(g, c);
+      return c;
+    }
+    const GEB = /^(geb(e|en|t|st|est|et)?|gegeben)$/, GEH = /^(geh(e|en|t|st|est|et)?|gegangen)$/;      // not "gebracht", "gehört"
+    const starts = (l, q) => q === 'geb' ? GEB.test(l) : q === 'geh' ? GEH.test(l) : q.endsWith('.') ? l === q.slice(0, -1) : l.startsWith(q) || l.startsWith('ge' + q);
+    function elsewhere(t, i, g, plural) { // idioms and second meanings, see cues.js
+      const { id, me, need } = cuesFor(g);
+      if (!id.length && !me.length && !need) return false;
+      const [a, b] = own(CUES.phrases, g) && !/^(ge|ver|be|er|zer|ent).+(t|en)$/.test(t[i].l) ? part(t, i) : clause(t, i);
       let x = i, y = i;
       while (!t[x].stop) x--;
       while (y + 1 < t.length && !t[y + 1].stop) y++;
       const any = (from, to, f) => { for (let k = from; k <= to; k++) if (k !== i && f(t[k].l)) return true; return false; };
-      const need = own(CUES.needs, g);
-      if (need && !any(x, y, l => need.split(' ').includes(l))) return true;
-      const starts = (l, q) => q.endsWith('.') ? l === q.slice(0, -1) : l.startsWith(q) || l.startsWith('ge' + q);
-      const forms = q => q.split('/').flatMap(v => (own(CUES.stems, v) || v).split('/'));
-      const cue = q => {
-        if (q[0] === '§') return any(0, t.length - 1, l => l.includes(q.slice(1)));
-        if (q[0] === '^') return i > a && starts(t[i - 1].l, q.slice(1));
-        const [p, v] = q.split('~');
-        if (!v) return any(a, b, l => forms(q).some(f => starts(l, f)));
-        return forms(v).some(f => any(a, b, l => [p, p + 'ge', p + 'zu'].some(h => l.startsWith(h + f))) || any(a, b, l => l.startsWith(f)) && any(a, b, l => l === p));
+      if (need && !(plural && g === 'Land') && !any(x, y, l => need.some(n => n.endsWith('*') ? l.startsWith(n.slice(0, -1)) : l === n))) return true;
+      const cue = c => {
+        if (c.at === '§') return any(0, t.length - 1, l => l.includes(c.q));
+        if (c.at === '^') return i > a && starts(t[i - 1].l, c.q);
+        if (c.at === '>') return i < b && starts(t[i + 1].l, c.q);
+        if (c.at === '<') { for (let k = i - 1; k >= a && k > i - 5 && adjEnd(t[k].l) && !isCap(t[k].w); k--) if (starts(t[k].l, c.q)) return true; return false; }
+        if (c.at === '~') return any(a, b, l => c.all.some(h => l.startsWith(h))) || any(a, b, l => l === c.p) && any(a, b, l => c.f.some(h => l.startsWith(h)));
+        return any(a, b, l => c.f.some(f => starts(l, f)));
       };
-      const id = own(CUES.idioms, g) || own(CUES.phrases, g), me = own(CUES.meanings, g);
-      return !!id && id.split(', ').some(q => q.split('+').every(cue)) || !!me && me.split(' ').some(m => m[0] === '§' && cue(m) || any(x, y, l => m[0] === '§' ? false : m[0] === '*' ? l.includes(m.slice(1)) : l.startsWith(m)));
+      return id.some(p => p.every(cue)) || me.some(m => m[0] === '§' ? any(0, t.length - 1, l => l.includes(m.slice(1))) : m[0] === '*' ? any(x, y, l => l.includes(m.slice(1))) : any(x, y, l => l.startsWith(m)));
+    }
+    function drifts(t, i) {               // is there a "where" in this clause that is no real place?
+      const [a, b] = part(t, i);
+      for (let k = a; k < b; k++) {
+        if (!WHERE.has(t[k].l) || isCap(t[k].w) && !t[k].start) continue;
+        let n = k + 1, det = /m$|^(ins|ans|aufs|zur|durchs)$/.test(t[k].l) && t[k].l !== 'um';
+        while (n <= b && n < k + 6 && !isCap(t[n].w) && n !== i && !t[n].brk) { if (SG.has(t[n].l) || DIE.has(t[n].l) || DER.has(t[n].l) || DEN.has(t[n].l) || PL.has(t[n].l) || POSS.test(t[n].l)) det = true; else if (!adjEnd(t[n].l) || PREP.has(t[n].l) || isVerb(t, n) && !isAdjForm(t[n].w)) { n = 0; break; } n++; }
+        if (!n || n > b || n === i || !isCap(t[n].w) || POLITE.has(t[n].w)) continue;
+        const l = t[n].l;
+        if (SOLID.test(l) || WHEN.test(l) || !det && /^(nach|aus|von|bei|zu)$/.test(t[k].l) && !look(t[n].w) && !/(ung|heit|keit|schaft|nis|tion|tät|ruhe|sicht|zug|tracht|stande)$/.test(l) || t[n].num) continue;
+        return true;
+      }
+      return false;
+    }
+    function dative(t, i) {               // "sagte ihm", "steht dir gut", but not "stand hinter ihm"
+      const [a, b] = part(t, i);
+      for (let k = a; k <= b; k++) if (k !== i && DATIVE.test(t[k].l) && !(k > a && PREP.has(t[k - 1].l))) return true;
+      return false;
+    }
+    function told(t, i) {                 // somebody is told something: "sag ihr", "meiner Mutter zu sagen"
+      if (dative(t, i)) return true;
+      const [a, b] = part(t, i);
+      if (i < b && i > a + 1 && /^(der|den|dem)$/.test(t[a].l) && isCap(t[i - 1].w) && /^(er|sie|ich|wir|man)$/.test(t[i + 1].l) && !isCap(t[i + 1].w)) return true;   // "der Mutter sagte er"
+      for (let k = a; k < b; k++) {
+        const l = t[k].l, by = k > a && PREP.has(t[k - 1].l), n = t[k + 1];
+        if (!by && k !== i && /^([mds]einem|[mds]einer|ihrem|dem)$/.test(l) && isCap(n.w) && !n.brk) return true;
+        if (!by && k !== i && l === 'ihr' && !isCap(t[k].w) && !isCap(n.w) && !adjEnd(n.l) && has(t, a, b, /^(er|ich|du|wir|man)$/)) return true;
+      }
+      return false;
     }
 
     const nextIs = (t, i, re) => i + 1 < t.length && re.test(t[i + 1].w);
@@ -245,22 +307,39 @@
       if (/^(Brille|Schere|Hose|Treppe|Neuigkeit|Kleidung)$/.test(tk.w) && det && /^(k?eine[rn]?|jede[rn]?)$/.test(det.d)) return null;   // no "a glasses"
       if (NEEDART.has(g) && c.s && (!det || det.prep)) return null;
       if (/^(Stück|Glas|Fuß|Mann|Blatt)$/.test(tk.w) && det && (det.d === '#' || PL.has(det.d))) return null;            // "sieben Stück", "zehn Fuß"
-      if ((g === 'Frau' || g === 'Mann') && c.s && next && next.tight && /^(des|der|eines|einer|von|vom|[mds]eine[sr]|ihre[sr]|unsere[sr])$/.test(next.l)) return null;   // "die Frau des Lehrers" is his wife
+      if ((g === 'Frau' || g === 'Mann') && c.s && next && next.tight && /^(des|der|eines|einer|von|vom|[mds]eine[sr]|ihre[sr]|unsere[sr]|diese[sr]|jene[sr])$/.test(next.l)) return null;   // "die Frau des Lehrers" is his wife
       if (det && /^(zum|zur)$/.test(det.d) && det.at > 0 && INN.test(t[det.at - 1].l)) return null;       // "Gasthof zum Adler"
       if (det && tk.w === g && g !== 'Geschwister' && g !== 'Weihnachten' && !c.p && det.d !== '#' && !PREP.has(det.d) && !fits(det.d, x)) return null;
       if (det && (x === 'm' || x === 'f') && !c.p && /^(ein|kein|mein|dein|sein|ihr|unser|euer)$/.test(det.d) && det.at < i - 1 && /[^e]es$|ees$/.test(prev.l)) return null;   // "ein goldenes Bauer"
       if (c.p && NOPLURAL.has(c.p) && !c.s) return tk.w === g ? en : null;
-      if (elsewhere(t, i, g)) return null;
+      if (elsewhere(t, i, g, !!c.p && !c.s)) return null;
       const nextName = next && next.tight && isCap(next.w) && !POLITE.has(next.w);
       if ((g === 'Frau' || g === 'Mann') && nextName) return null;
-      if (tk.w === 'Stück' && (!next || next.brk) && det && det.d === 'ein') return null;                // "drehte sie ein Stück"
+      if (tk.w === 'Stück' && det && det.d === 'ein' && !(next && !next.brk && (isCap(next.w) || beforeNoun(t, i) || /^(vom|von|aus)$/.test(next.l)))) return null;                // "drehte sie ein Stück"
       if (tk.w === 'Stück' && next && !next.brk && !isCap(next.w) && !adjEnd(next.l) && next.l !== 'vom' || tk.w === 'Stück' && next && next.l === 'hinter') return null;   // "ein Stück hinter den Dünen"
+      if (tk.start && !det && next && next.w === 'Sie' && next.tight && /n$/.test(tk.w)) return null;          // "Schrauben Sie das Brett an"
+      if (/^(Anfang|Mitte|Ende)$/.test(tk.w) && next && next.tight && /(zig|ßig)$/.test(next.l)) return null;   // "Anfang sechzig"
+      if (g === 'Ei' && tk.start && !det) return null;                                                 // "Ei, wer kommt da?"
+      if (tk.w === 'Fluren') return null;                                                              // "die Flur", a field
+      if (det && !det.prep && det.at === i - 1 && next && next.tight && !next.start && isCap(next.w) && !POLITE.has(next.w)
+        && (c.g && /^(des|eines|[mds]eines|ihres|unseres|unsers)$/.test(det.d) || x === 'f' && c.s && /^(der|einer|[mds]einer|ihrer|unserer)$/.test(det.d))) return null;   // "des Vaters Haus", "der Mutter Antwort"
+      if ((g === 'Frau' || g === 'Mann') && !c.s && !c.g && det && POSS.test(det.d)) return null;       // "ihre Männer" are husbands
+      if (/^(Schwester|Bruder)$/.test(tk.w) && next && next.tight && !next.start && isCap(next.w) && !look(next.w)) return null;   // "Schwester Olga" is a nurse or a nun
+      if (!det || det.prep && det.at === i - 1) { if (c.s && prev && tk.tight && /^(in|auf|unter|außer|zu)$/.test(prev.l) && !BARE.test(tk.l)) return null; }   // "in Fahrt", "außer Atem", "unter Zwang"
+      if (g === 'Kleid' && !c.s && !c.g && !(det && (det.d === '#' || PL.has(det.d)))) return null;       // "die Kleider" are clothes
+      if (g === 'Arbeit' && !c.s) return null;
+      if (/^(dessen|deren)$/.test(prev && tk.tight ? prev.l : '') && c.p && tk.w === 'Namen') return 'name';
+      if (/^(Strafe|Feier|Erinnerung|Unterstützung)$/.test(tk.w) && det && det.d === 'zur' || /^(Abschied|Trost|Zeichen)$/.test(tk.w) && det && det.d === 'zum') return null;   // "zur Strafe" is as a punishment
+      if (tk.w === 'Namen' && prev && tk.tight && /^(mit|ohne|im)$/.test(prev.l)) return null;
+      if (g === 'Treppe' && det && (det.d === '#' || PL.has(det.d))) return null;                        // "drei Treppen hoch"
+      if (g === 'Zustand' && !c.s && !c.g) return 'conditions';
+      if (/^(Werkzeug|Spielzeug)$/.test(g) && c.s && !(det && SG.has(det.d) && det.d !== 'kein')) return en + 's';             // "teures Werkzeug", "wie Spielzeug"
       if (tk.w === 'Weinen' || g === 'Mann' && c.g && det && POSS.test(det.d)) return null;              // crying; "der Tod ihres Mannes"
       if (g === 'Entfernung' && next && next.tight && /^(der|des|von|sämtlicher|aller)$/.test(next.l)) return null;   // removal
       if (c.s && next && next.l === 'zu' && t[i + 2] && t[i + 2].w === tk.w || i > 1 && t[i - 1].l === 'zu' && t[i - 2].w === tk.w) return null;   // "von Tag zu Tag"
       if (g === 'Zeit' && next && next.l === 'lang') return null;
       if ((!det || det.at === i - 1 && t[i - 1].brk && !t[i - 1].stop) && has(t, ...clause(t, i), /^(hieß|heißt|hieße|hießen|namens|genannt)$/)) return null;   // a name
-      if (!det && prev && tk.tight && /em$/.test(prev.l) && !isCap(prev.w) && c.p && c.p !== c.s) return c.s || null;   // "mit klopfendem Herzen"
+      if ((!det || det.prep && tk.w !== g) && prev && tk.tight && /em$/.test(prev.l) && !PREP.has(prev.l) && !SG.has(prev.l) && !isCap(prev.w) && c.p && c.p !== c.s) return c.s || null;   // "mit klopfendem Herzen"
       if (g === 'Tag' && next && /^(aus|ein|für)$/.test(next.l)) return null;
       if (g === 'Ende' && prev && prev.l === 'zu') return null;
       if (det && det.d && POSS.test(det.d) && c.s) {
@@ -274,7 +353,7 @@
         if (d === '#' || PL.has(d)) return c.p;
         if (SG.has(d)) return c.s;
         if (DIE.has(d)) return x === 'f' ? null : c.p;
-        if (DER.has(d)) return x === 'm' ? (tk.w === g ? c.s : null) : c.p;
+        if (DER.has(d)) return x === 'm' ? (tk.w !== g ? null : det.at > 0 && !t[det.at].brk && isCap(t[det.at - 1].w) && !t[det.at - 1].start && look(t[det.at - 1].w) ? null : det.at > 0 && !t[det.at].brk && (/^(viele|einige|mehrere|wenige|einer|keiner|jeder|manche|beide|alle)$/.test(t[det.at - 1].l)) ? c.p : c.s) : c.p;   // "viele der Arbeiter"
         if (DEN.has(d)) return c.g ? null : x === 'm' ? c.s : c.p;
         return null;
       }
@@ -292,8 +371,9 @@
       if (g === 'groß' && (!BIG.test(thing) && beforeNoun(t, i) || c['0'] && has(t, a, b, /^(er|sie|ich|du|wir|mann|frau|junge|mädchen|sohn|tochter|.+(ung|heit|keit|schaft|nis))$/))) return null;   // "er war groß" is tall
       if (g === 'dick' && (PERSON.test(thing) || c['0'])) return null;
       if (g === 'böse' && (c['0'] && !beforeNoun(t, i) || !EVIL.test(thing))) return null;                  // "böse sein" is to be angry
-      const not = own(CUES.before, g); if (not && c.a && beforeNoun(t, i) && not.split(' ').some(q => thing.startsWith(q))) return null;
-      if (/^(krank|lebendig|wach|verliebt)$/.test(g) && beforeNoun(t, i)) return null;                  // "an ill mother", "an alive child"
+      const not = own(CUES.before, g); if (not && c.a && beforeNoun(t, i) && not.split(' ').some(q => q.endsWith('.') ? thing === q.slice(0, -1) : thing.startsWith(q))) return null;
+      const only = own(CUES.only, g); if (only && c.a && beforeNoun(t, i) && !only.split(' ').some(q => q[0] === '*' ? thing.includes(q.slice(1)) : thing.startsWith(q))) return null;
+      if (/^(krank|lebendig|wach|verliebt|nah)$/.test(g) && beforeNoun(t, i)) return null;                  // "an ill mother", "an alive child"
       if (g === 'gemeinsam' && !/^(arbeit|plan|erklärung|unternehm|projekt|konto|besitz)/.test(thing)) return null;
       if (g === 'recht' && !/^(hand|fuß|arm|auge|ohr|bein|weg|wort|ort|augenblick|knie|daumen|schuh|stiefel|handschuh|ufer|seite|schulter|wange|rand|flügel|hälfte|tür)/.test(thing)) return null;   // "ein rechter Dummkopf", "mir ist es recht"
       if (g === 'richtig' && det && /^k?ein/.test(det.d)) return null;                                   // "ein richtiges Zimmer" is a proper one
@@ -301,14 +381,41 @@
       if (g === 'laut' && tk.l === 'lauter' && free && !/^stimme$/.test(thing)) return null;             // "lauter Männer"
       if (g === 'voll' && tk.l === 'voller' && free) return null;                                       // "voller Angst"
       if (g === 'lang' && i > a && TIMES.test(t[i - 1].l)) return null;
+      if (g === 'einfach' && tk.l === 'einfach' && next && !next.brk && !(i > 0 && t[i - 1].l === 'wie') && !/^(und|oder|genug|für)$/.test(next.l)) return null;   // "blieb einfach zu Hause"
       if (g === 'gleich' && c['0']) return null;                                                       // mostly "at once"
+      const attr = beforeNoun(t, i), hasW = re => has(t, a, b, re), nl = next && !next.brk ? next.l : '';
+      if (tk.l === 'kurz' && /^(vor|nach|bevor|ehe|nachdem|davor|danach|darauf|und)$/.test(nl)) return null;   // "kurz nach sechs"
+      if (g === 'lang' && !det && /^zeit$/.test(thing)) return null;                                      // "lange Zeit glaubte man"
+      if (g === 'lang' && PERSON.test(thing)) return null;                                               // tall
+      if (g === 'nächst' && det && det.d === 'der' && det.at > 0 && /^eine[rnms]?$/.test(t[det.at - 1].l)) return null;   // "einer der nächsten" is nearest
+      if (/^(zweit|dritt|viert|fünft)$/.test(g) && det && /^jede/.test(det.d)) return null;               // every other
+      if (g === 'merkwürdig' && (prev(t, i, /(lich|isch)$/) || !attr && dative(t, i))) return null;       // remarkable
+      if (g === 'schön' && attr && hasW(/wünsch/)) return null;                                          // "einen schönen Abend"
+      if (g === 'verliebt' && hasW(/^(sich|mich|dich|uns|hat|hatte|habe|haben|hatten)$/)) return null;    // fell in love
+      if (!attr) {
+        if (/^(lustig|heftig|vergangen)$/.test(g)) return null;
+        if (g === 'schlecht' && hasW(/^(bisschen|ganz|wieder|plötzlich|richtig)$/)) return null;            // sick
+        if (g === 'schön') for (let k = a; k <= b; k++) if (/^(das|es|dies|was|wie)$/.test(t[k].l) && (k < b && SEIN.has(t[k + 1].l) || k > a && SEIN.has(t[k - 1].l) || t[k].l === 'wie' && k + 1 === i)) return null;   // "das ist schön"
+        if (g === 'ruhig' && hasW(/^(es|sei|bist|seid|bleib|bleibt|war's|straße|haus|stadt|dorf|wald)$/)) return null;   // quiet
+        if (g === 'zufrieden' && hasW(/^(es|das|\w+['’]s)$/)) return null;
+        if (/^(schlecht|gut|bekannt|schuldig|recht|teuer|böse|nah|wohl|gleich)$/.test(g) && dative(t, i)) return null;   // "mir ist schlecht"
+        if (g === 'bunt' && nl === 'durcheinander' || g === 'frei' && hasW(/^(hals|schultern?|arme?|stirn|rücken|platz|weg|bahn|straße)$/)) return null;
+        if (g === 'hoch' && hasW(/^(er|sie|ich|du|wir|mama|papa|mutter|vater|frau|mann|mädchen|junge|bruder|schwester)$/)) return null;   // taller
+        if (g === 'glatt' && hasW(/^(straßen?|wege?|boden|bürgersteig)$/)) return null;
+        if (g === 'fertig' && hasW(/^(essen|frühstück|kaffee|suppe|mit)$/)) return null;
+        if (g === 'groß') { let n = 0, big = 0; for (let k = a; k <= b; k++) if (isCap(t[k].w) && !t[k].start && !POLITE.has(t[k].w)) { n++; if (BIG.test(t[k].l) || PERSON.test(t[k].l)) big++; } if (n && !big) return null; }   // "die Entfernung ist größer"
+      }
       let sein = false, verbs = false, [x, y] = [a, b];
       for (let k = a; k <= b; k++) if (k !== i && isVerb(t, k)) verbs = true;
       if (!verbs) [x, y] = clause(t, i);                                                               // "es wurde kalt und dunkel"
-      for (let k = x; k <= y; k++) if (k !== i && SEIN.has(t[k].l)) sein = true;
+      for (let k = x; k <= y; k++) if (k !== i && SEIN.has(t[k].l) && !(t[k].l === 'sein' && k < y && (isCap(t[k + 1].w) || adjEnd(t[k + 1].l)))) {                                   // "er schalt heftig und war grob": the other half of the sentence
+        let cut = false; for (let j = Math.min(i, k) + 1; j < Math.max(i, k); j++) if (CONJ.has(t[j].l)) cut = k > i ? j + 1 === k || isCap(t[j + 1].w) || SUBJ.has(t[j + 1].l) || SG.has(t[j + 1].l) || DIE.has(t[j + 1].l) || DER.has(t[j + 1].l) || isVerb(t, j + 1) : has(t, j, i - 1, /^(er|sie|es|ich|du|wir|ihr|man)$/);
+        if (!cut) sein = true;
+      }
       const nextJoins = next && !next.brk;
       const modifies = nextJoins && (isAdjForm(next.w) || /^ge.+(t|en)$/.test(next.l) && !/^ge(wesen|worden)$/.test(next.l));
-      if (c.a && beforeNoun(t, i)) return c.a;
+      if (g === 'richtig' && c.a && attr) return ANSWER.test(thing) ? c.a : 'right';
+      if (c.a && attr) return c.a;
       if (c['0'] && !modifies && !(nextJoins && isCap(next.w) && !POLITE.has(next.w)) && (flags.includes('~') || sein && noneAfter(t, i))) return c['0'];
       if (c.c && !(nextJoins && isCap(next.w)) && (!c.a || sein || (next && next.l === 'als'))) return c.c;
       return null;
@@ -322,6 +429,16 @@
       if (g === 'danken' && t[i].l === 'danke' && !(prev && !t[i].brk && prev.l === 'ich')) return (t[i].start || t[i].brk) && (!next || next.brk || next.l === 'für') ? 'thanks' : null;
       if (elsewhere(t, i, g)) return null;
       if (t[i].l === 'geschickt' && !has(l => /^(ha(t|st|be|ben|tte|tten)|wurden?|worden|wird|werden)$/.test(l))) return null;   // skilful
+      const said = c.p || c.i || c['3'] || c.n || c['1'], after = t[b + 1];
+      if (g === 'sagen' && told(t, i)) return own(TELL, c['1'] && near(set('ich')) ? c['1'] : c['3'] && !c.p ? c['3'] : said);
+      if (g === 'sprechen' && own(SAY, said) && (after && /[:,]\s*[»„“"›‚]/.test(after.gap) || t[i].quote && /[«“”"»‹‘]/.test(t[i].gap))) return SAY[said];   // "sprach er: »Komm!«"
+      if (g === 'stehen' && (after && (after.quote || after.brk && /^da(ss|ß)$/.test(after.l)) || t[a].quote && /,/.test(t[a].gap) && i - a < 2)) return null;   // "»Kantine«, stand darauf": was written
+      if (PLACED.has(g) && drifts(t, i)) return null;                                                  // "kam in Fahrt", "steht außer Frage"
+      if (/^(stehen|liegen|bleiben)$/.test(g) && dative(t, i)) return null;                            // "steht dir gut", "blieb ihm nichts"
+      if (g === 'lernen' || g === 'kennen') {                                                            // "lernte er, wie so oft, erst spät kennen"
+        let x = i, y = i; while (!t[x].stop) x--; while (y + 1 < t.length && !t[y + 1].stop) y++;
+        for (let k = x; k <= y; k++) if (k !== i && (g === 'lernen' ? /^kennen/ : /^(ge)?lern/).test(t[k].l)) return null;
+      }
       if (g === 'erzählen' && has(l => l === 'man')) return null;                                      // "man erzählte, …"
       if (g === 'zeigen' && has(l => l === 'auf')) return null;                                        // pointed at
       if (g === 'gehen' && !has(l => /^(in|ins|nach|zu|zum|zur|durch|über|auf|aus|an|ans|von|vom|bis|hinter|neben|unter|vor|um|hause|heim|weg)$/.test(l))) return null;   // went somewhere; a clock or a shop "geht" too
@@ -337,6 +454,7 @@
       if (flags.includes('e') && (near(set('es')) || prev && !t[i].brk && /^(das|dies|alles)$/.test(prev.l) && g !== 'finden' && g !== 'zeigen')) return null;
       if (ZU.has(g) && zuInf(t, i)) return null;
       if (g === 'bekommen' || g === 'erhalten') for (const k of [b, partEnd(t, i)]) if (k > i && !isCap(t[k].w) && (/^(ab|an|auf|aus|bei|dar|ein|her|hin|los|mit|nach|über|um|vor|weg|zu|zurück)?ge..+(t|en)$/.test(t[k].l) || (look(t[k].l) || []).some(x => x[1].n))) return null;   // "bekam einen Streich gespielt"
+      if (g === 'sehen' && has(l => /^un?gern$/.test(l))) return null;                                 // "sah es gern" is liked it
       if (g === 'verstehen' && near(set('es'))) return null;                                          // "verstand es, zu …"
       if (g === 'gehen' && has(l => /^(verloren|kaputt|unter|zugrunde)$/.test(l))) return null;
       if (g === 'schließen' && has(l => /^(aus|daraus|hieraus|woraus)$/.test(l))) return null;        // "schloss daraus" is "concluded"
@@ -362,11 +480,20 @@
       const prev = t[i - 1], pl = prev && !t[i].brk ? prev.l : '', nl = next && !next.brk ? next.l : '';
       if (g === 'immer') { const f = next && own(F, next.w); if (nl === 'wieder' || nl === 'noch' || pl === 'noch' || nl === 'mehr' || (f && f.some(x => x[1].c))
         || /^(weiter|fort|zu)$/.test(nl) || /^(für|was|wer|wo|wie|wann|wen|wem|wohin|welche[rsnm]?)$/.test(pl) || nl && !isCap(next.w) && /...(er|ere|eren|erer|eres|erem)$/.test(nl) && !NOCOMP.has(nl)) return null; }   // "immer häufiger", "für immer"
+      if (g === 'wieder') for (let k = i + 1; k <= partEnd(t, i); k++) if (UPDOWN.test(t[k].l) || t[k].l === 'nach' && k < t.length - 1 && /^(oben|unten|vorn|hinten|draußen)$/.test(t[k + 1].l)) return null;   // back up, back out
+      if (g === 'wieder' && (nl === 'heim' || partEnd(t, i) === i && has(t, ...part(t, i), /^(komm|kam|käm)/))) return null;   // "kam wieder" is came back
       if (g === 'wieder' && (pl === 'immer' || pl === 'und' && i > 1 && t[i - 2].l === 'hin')) return null;
       if (g === 'bald' && t.some((x, k) => k !== i && x.l === 'bald' && Math.abs(k - i) < 14)) return null;   // "bald lachte sie, bald weinte sie"
       if (g === 'oft' && pl === 'so') return null;
-      if (g === 'alles' && nl === 'in') return null;
+      if (g === 'alles' && /^(in|andere)$/.test(nl)) return null;
+      if (g === 'wo' && /^(jetzt|nun|tage?|zeit)$/.test(i > 0 ? t[i - 1].l : '')) return null;               // "jetzt, wo" is now that
+      if (g === 'selten' && next && !next.brk && isAdjForm(next.w)) return null;                          // "selten schön"
       if (g === 'selten' && !nl && has(t, ...clause(t, i), /^(ist|sind|war|waren|sei|wird|werden|wurde)$/)) return null;
+      if (g === 'heute' && pl === 'von' && nl === 'auf') return null;                                   // "von heute auf morgen"
+      if (/^(wer|wo)$/.test(g) && (nl === 'immer' || i + 2 < t.length && !t[i + 1].brk && SUBJ.has(nl) && t[i + 2].l === 'immer')) return null;   // whoever, wherever
+      if (g === 'immer' && (nl === 'wenn' || next && next.l === 'wenn' || i > 1 && /^(wo|was|wer|wie|wann)$/.test(t[i - 2].l) && SUBJ.has(pl))) return null;
+      if (g === 'ohne' && nl === 'weiteres') return null;
+      if (/^(links|rechts)$/.test(g) && has(t, ...clause(t, i), /^(lass|laß|läss|läß|ließ)/)) return null;
       if (g === 'heute' && /^(abend|nacht|morgen|früh|mittag|nachmittag|vormittag)$/.test(nl)) return null;   // tonight, this morning
       if (/^(halb|(drei|ein)?viertel)$/.test(pl)) return null;                                                                  // "halb sieben" is half past six
       if (g === 'alles' && next && next.tight && isCap(next.w)) return null;     // "alles Gute"
@@ -375,6 +502,7 @@
       if (g === 'zusammen' && partEnd(t, i) === i) return null;
       if (g === 'muss' || /^k(ann|onnte)/.test(g)) {
         const [a, b] = clause(t, i), z = partEnd(t, i);
+        if (g === 'muss' && !(z > i && infinitive(t, z) || b > i && infinitive(t, b) || i > a && infinitive(t, i - 1) || b > i + 1 && infinitive(t, b - 1))) { let inf = false; for (let k = a; k <= b; k++) if (k !== i && infinitive(t, k)) inf = true; if (!inf) return null; }   // "ich muss weg"
         if (g === 'muss') { for (let k = a; k <= b; k++) if (/^(nicht|kein(e|em|en|er|es)?)$/.test(t[k].l)) return null; }                         // "muss nicht" is not "must not"
         else {
           if (!(z > i && infinitive(t, z) || b > i && infinitive(t, b) || i > a && infinitive(t, i - 1))) return null;                             // "er kann Französisch"

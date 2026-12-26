@@ -7,10 +7,12 @@
                                       "*cue" may also stand inside a word: "*fenster" finds "Küchenfenster".
    phrases   verb: phrase, phrase …   the same for verbs.
    before    adjective: noun …        before a noun that begins like this the adjective stays German.
+   only      adjective: noun …        only before a noun that begins like this it turns English.
    needs     noun: word word …        without one of these words in the sentence the noun stays German.
 
    A cue in idioms: the beginning of a word ("drück", also "gedrückt"). "voll." is exactly that word.
-   "^zur." is the word directly before the noun. "a/b" is one or the other. "auf~bind" is a separable verb, together or apart: "aufgebunden", "bindet … auf".
+   "^zur." is the word directly before the noun, ">von." the one right after it, "<klein" an adjective anywhere in front of it. In needs, "schul*" is a beginning and "schule" the whole word; in before and only, "auge." is the whole word.
+   "a/b" is one or the other. "auf~bind" is a separable verb, together or apart: "aufgebunden", "bindet … auf".
    Verb stems listed in "stems" bring their other vowels along: "komm" also finds "kam". */
 (function (root) {
   'use strict';
@@ -23,74 +25,154 @@
     zerbrech: 'zerbrech/zerbrich/zerbrach/zerbroch'
   };
   const idioms = {
-    Abend: '^heute., ^zu.', Affe: 'zum.+mach', Anzug: 'gewitter+im., sturm+im.', Arm: 'unter.+greif, auf.+nehm', Auge: 'ins.+fall, ins.+fass, vor.+führ, unter.+vier., ein.+werf, zu~drück, groß+mach, blau+davon~komm',
-    Bahnhof: 'nur.+versteh', Bein: '^den.+auf., auf.+die.+komm, auf.+die.+stell, ^ein.+stell, eigen+steh, mach, mark, hand+nehm', Besen: 'fress', Bett: 'hüt', Brief: 'siegel', Brust: 'sich.+in.+werf', Bär: 'auf~bind',
-    Dach: 'fach., aufs.+steig', Daumen: 'drück, halt/hielt', Eisen: 'zum.+alten.', Elefant: 'mück', Fahrt: 'in.+komm', Faust: 'auf.+eigen', Fell: 'ohr+über.', Finger: 'saug, lang+mach',
-    Flucht: 'ergreif, schlag', Frage: 'in.+komm, in.+stell, außer.', Fuß: 'fass, freiem., großem.+leb, gutem.+steh, gespannt', Gedanke: '^in., mach', Gefahr: 'lauf', Glocke: 'groß+häng', Gras: 'ins.+beiß',
-    Haar: 'zu.+berge, in.+den.+lieg, herbei~zieh/zog, kein+gut', Hals: 'über.+kopf, voll', Hand: '^linker., ^rechter., ^zur., auf.+der.+lieg, ins.+feuer', Hase: 'pfeffer, gute.+nacht', Haut: 'aus.+fahr, heil, steck',
-    Herz: 'klopf, ^schwerem.+mit., ^übers., ^von., sich.+fass, stein+vom., ans.+leg, ans.+wachs', Hose: 'voll., in.+die.+geh', Hund: 'auf.+den.+komm, begrab', Hut: '^der.+auf., unter.+einen.', Kapitel: 'für.+sich.', Katze: 'sack',
-    Kirsche: 'gut.+ess', Knie: 'übers.', Kopf: 'eigen, zerbrech, hals+über., wachs, wasch, zu~sag, kragen, vor.+stoß', Korb: 'geb, hol, bekomm/bekam', Kragen: 'platz, an.+geh, kopf', Kreuz: 'zu.+kriech', Kuh: 'vom.+eis.',
-    Laden: 'schmeiß', Land: 'flach, eben., ^stück., ^übers., ^an., ^ans., ^aufs., ^dem.+auf.', Licht: 'hinters.', Linie: 'in.+erster., auf.+ganz', Loch: 'pfeif', Löffel: 'ab~geb', Lüge: 'straf', Meinung: 'geig', Mittag: '^zu.',
-    Mund: 'auf.+gefallen., über.+fahr, voll.+nehm, stopf, verbrenn/verbrann, nach.+dem.+red', Nacht: '^heute.', Nagel: 'häng', Nase: 'voll., vorn., hoch.+trag, tanz, bind, herum~führ, an.+führ',
-    Ohr: 'spitz, steif, beid+über., übers., hinter.+schreib, faustdick', Pfeife: 'tanz', Pfeffer: 'wachs', Rand: 'band.', Rauch: 'schall', Rechnung: 'trag, strich', Regen: 'trauf', Reihe: '^der.+an., ^der.+nach., tanz', Rücken: 'in.+den.+fall, stärk',
-    Sand: 'verlauf/verlief', Satz: '^einem.+mit.', Schatten: '^im., in.+stell, eigen+spring/sprang/sprung', Schatz: '^mein.', Schuh: 'schieb, drück', Schule: 'mach', Schulter: 'auf.+leichte.', Schwein: 'gehabt., ^kein.',
-    Seele: 'aus.+sprech/sprich/sprach', Sorge: 'trag', Spiel: 'auf.+dem.+steh, ^aufs., ^im.', Spitze: '^der.+an., auf.+treib', Sprache: '^zur.', Staat: 'mach', Staub: 'aus.+dem.+mach', Suppe: 'versalz', Stein: 'roll, brett, schwör/schwor',
-    Stirn: 'biet', Stuhl: 'zwischen.+zwei.', Tag: 'an.+den.+leg, in.+den.+hinein.', Teil: 'zum., nehm', Teufel: 'küche', Theater: 'mach', Tisch: '^nach., ^bei., reinen., unter.+fall', Tinte: 'in.+sitz/saß/säß', Topf: 'einen.+werf',
-    Tür: 'zwischen.+angel, ein~renn', Vogel: 'ab~schieß, ^einen.+hab/hat', Waffe: 'streck', Wasser: '^ins.+fall', Weg: '^am., ^seines., mach+auf., ^steil, ^schmal, leit, über.+trau, aus.+räum', Wein: '^reinen.', Welt: '^zur., schaff', Wind: 'in.+schlag', Wolke: 'aus.+fall',
-    Wort: 'ins.+fall, ergreif, führ, ab~schneid/schnitt', Wurm: 'drin.', Wurst: 'um.+geh, mir./dir./ihm./ihr./uns./euch./ihnen.', Zahn: 'auf.+fühl, zu~leg, haar', Zaun: 'streit+brech', Zeit: '^letzt, ^erst, ^zur.', Ärmel: 'schüttel+aus.', Gewalt: '^mit., ^der.+in., ^aller.', Stadt: '^klein', Feuer: 'zigar, pfeife, bat., bitte', Besuch: 'hab/hat, bekomm/bekam', Wunder: '^kein.', Höhe: '^der.+von., ^der.+in., ^die.+in.', Ordnung: '^in.', Frau: '^zur., ^eine.+hab/hat, kinder., ^gnädig', Nachricht: '^gut, ^schlecht, ^neu, ^letzt, ^den.+in., fernseh, radio', Stück: 'weit',
+    Maus: 'mann.',
+    Abend: '^heute., ^zu., ^heilige., ^heiligen., ^heiliger.', Affe: 'zum.+mach', Anzug: 'gewitter+im., sturm+im.', Arm: 'unter.+greif, auf.+nehm, ^offenen., ^mit.+offen, fluss, greif, lang+verläng', Auge: 'ins.+fall, ins.+fass, vor.+führ, unter.+vier., ein.+werf, zu~drück, groß+mach, blau+davon~komm, im.+behalt/behielt/hab/hat, aus.+verlier/verlor/verlieren/lass/laß/ließ, ^vor., ^kein, ^aller., ^ins., in.+die.+fall/komm/spring/stech/stach, zu.+tränen, trau, wisch, öffn+mir., öffn+ihm., schwarz+vor., ^bloßem., ^freiem., ^augen., schließ+vor., steh+tränen',
+    Bahnhof: 'nur.+versteh', Bein: '^den.+auf., auf.+die.+komm, auf.+die.+stell, ^ein.+stell, eigen+steh, mach, mark, hand+nehm, auf.+die.+half/helf/bring/brach, ausreiß, ^eigenen., stell, lieg, reiß', Besen: 'fress', Bett: 'hüt, fluss, fluß', Brief: 'siegel', Brust: 'sich.+in.+werf', Bär: 'auf~bind, ^groß',
+    Dach: 'fach., aufs.+steig, ^einem.+unter., krieg, ^fach.', Daumen: 'drück, halt/hielt', Eisen: 'zum.+alten.', Elefant: 'mück', Fahrt: 'in.+komm', Faust: 'auf.+eigen', Fell: 'ohr+über.', Finger: 'saug, lang+mach, verbrenn/verbrannt, krumm, schau, seh/sah, klopf, lass+davon., lass+von., wickel',
+    Flucht: 'ergreif, schlag', Frage: 'in.+komm, in.+stell, außer., ^ohne., stell+außer, ^offene.', Fuß: 'fass, freiem., großem.+leb, gutem.+steh, gespannt, folg, ^stehenden., ^eigenen., ^freien., ^gleichem., lauf+den., tret, ^großem., ^kriegs, ^zu., ^eigene.', Gedanke: '^in., mach, ^kein, ander+bring/brach, ander+komm, spiel, trag, komm', Gefahr: 'lauf, ^eigene.', Glocke: 'groß+häng', Gras: 'ins.+beiß',
+    Haar: 'zu.+berge, in.+den.+lieg, herbei~zieh/zog, kein+gut, ^ein.+um., ^aufs., ^kein.', Hals: 'über.+kopf, voll, ^vom., schnür, steck, trocken., schrei, herz, räusper, klopf, lach, schluck, wasser., schlug, schlag', Hand: '^linker., ^rechter., ^zur., auf.+der.+lieg, ins.+feuer, unter.+der., weis/wies, ^freie., voll+tun., an~halt/hielt, um.+bitt/bat, ^langer., ^erster., an.+die.+geh, freie., lass+aus.+der., ^öffentlich, zu+händen., gegen.+hand, glücklich, ruhig., leg+letzt, ^fester., ^bester., ^besten.+in., ^zwei.+link', Hase: 'pfeffer, gute.+nacht', Haut: 'aus.+fahr, heil, steck',
+    Herz: 'klopf, ^schwerem.+mit., ^übers., ^von., sich.+fass, stein+vom., ans.+leg, ans.+wachs, ^am., ^schweren., auf.+dem.+hab/hat, in.+die.+hose, ins.+schließ/schloss/schloß, ^leichten., ^leichtem., ^ganzen., brech, brich, brach, bricht, leg, gibt+einen, stich, link, ausschütt, schütt, hüpf, rutsch, ^gutes.', Hose: 'voll., in.+die.+geh', Hund: 'auf.+den.+komm, begrab, ^die.+vor., ^armer., wetter', Hut: '^der.+auf., unter.+einen., ^der., ^meiner., ^seiner., ^ihrer., schütz, nehm+vor.', Kapitel: 'für.+sich.', Katze: 'sack',
+    Kirsche: 'gut.+ess', Knie: 'übers.', Kopf: 'eigen, zerbrech, hals+über., wachs, wasch, zu~sag, kragen, vor.+stoß, ^dem.+aus., auf.+stell, ^pro., verdreh, in.+den.+setz, kopf., auf.+den.+zu, nick, steh+dürr, kühl., ^kühlen., klar., ^klarem., ^klugen., ^kluger., ^köpfe', Korb: 'geb, hol, bekomm/bekam', Kragen: 'platz, an.+geh, kopf', Kreuz: 'zu.+kriech, schmerz, tut., weh.', Kuh: 'vom.+eis.',
+    Laden: 'schmeiß, ^beim., gewehr, waffe, kanone, akku, batterie', Land: 'flach, eben., ^stück., ^übers., ^an., ^ans., ^aufs., ^dem.+auf., geh+an., ^plattes., ^platten., bezieh, zieh+ins.', Licht: 'hinters., bring/brach, komm/kam, führ, geh+auf, steh, ^anderem., ^rechte., ^richtig, werf', Linie: 'in.+erster., auf.+ganz, <erst, <letzt, <dünn', Loch: 'pfeif', Löffel: 'ab~geb', Lüge: 'straf', Meinung: 'geig', Mittag: '^zu.',
+    Mund: 'auf.+gefallen., über.+fahr, voll.+nehm, stopf, verbrenn/verbrann, nach.+dem.+red, halt/hielt/hält, wässr, wort+nehm, wässrig, nehm+blatt, ^aller., ^munde.', Nacht: '^heute., ^über., ^heilig, ^bei.', Nagel: 'häng', Nase: 'voll., vorn., hoch.+trag, tanz, bind, herum~führ, an.+führ, ^der.+vor., ^die.+auf.+bind, ^der.+nach., steck, rümpf, putz, ^eigenen.',
+    Ohr: 'spitz, steif, beid+über., übers., hinter.+schreib, faustdick, ^ganz., ^zu., ^aufs., ^taube, lieg+in.+den., trau, schreib, halt/hielt, komm+zu., sitz', Pfeife: 'tanz', Pfeffer: 'wachs', Rand: 'band., ^am.+bemerk, ^am.+erwähn, augen, hut, teller, glas, tasse, brille', Rauch: 'schall', Rechnung: 'trag, strich, ^eigene., ^in., ^die.+durch., geh+auf, begleich', Regen: 'trauf', Reihe: '^der.+an., ^der.+nach., tanz, ^eine.+>von., ^eigen, ^der.+außer., ^ganze.', Rücken: 'in.+den.+fall, stärk, kehr, fall, ^hinter.+sein, wind',
+    Sand: 'verlauf/verlief', Satz: '^einem.+mit., mach, tennis', Schatten: '^im., in.+stell, eigen+spring/sprang/sprung, steh, werf, eigen, dasein, <voll', Schatz: '^mein.', Schuh: 'schieb, drück, steck', Schule: 'mach, ^hohe.', Schulter: 'auf.+leichte., kalt., nehm', Schwein: 'gehabt., ^kein., arm, ^armes.',
+    Seele: 'aus.+sprech/sprich/sprach', Sorge: 'trag, ^keine., mach', Spiel: 'auf.+dem.+steh, ^aufs., ^im., ^leicht, ^ins., licht, schatten, farbe, wellen, muskel, mach, ^böse, ^abgekart, kommt+ins., bring', Spitze: '^der.+an., auf.+treib', Sprache: '^zur.', Staat: 'mach', Staub: 'aus.+dem.+mach', Suppe: 'versalz, auslöffel, haar', Stein: 'roll, brett, schwör/schwor, weg, leg, ^steter., fall',
+    Stirn: 'biet', Stuhl: 'zwischen.+zwei.', Tag: 'an.+den.+leg, in.+den.+hinein., ^acht., ^vierzehn., ^alle., ^unter., komm+an., ^jüngst, ^freien., ^freier., ^eine.', Teil: 'zum., nehm, ^jeden., ^jeder., ^beide', Teufel: 'küche, ^zum., los., weiß., hol, geh', Theater: 'mach', Tisch: '^nach., ^bei., reinen., unter.+fall, ^vom.+ist/war/sein, ^zu., zieh+über., ^grünen.', Tinte: 'in.+sitz/saß/säß', Topf: 'einen.+werf',
+    Tür: 'zwischen.+angel, ein~renn, steh+offen, renn, ^verschlossen, ^offene., setz+vor.', Vogel: 'ab~schieß, ^einen.+hab/hat', Waffe: 'streck', Wasser: '^ins.+fall, reich, abgeb, ^stille., ^kaltes.', Weg: '^am., ^seines., mach+auf., ^steil, ^schmal, leit, über.+trau, aus.+räum, aus.+dem.+geh, ^des., ^im.+steh, steh+im., geh+aus., bring/brach+auf., ^halbem., ^allen., ^kurzen., ^dem.+an., ^vom.', Wein: '^reinen., <wild', Welt: '^zur., schaff, ^alle., ^aller., ^dritt, komm+auf., bring/brach+auf., ^heile., zusammenbr', Wind: 'in.+schlag, bekam/bekomm, segel, dreh, mach', Wolke: 'aus.+fall',
+    Wort: 'ins.+fall, ergreif, führ, ab~schneid/schnitt, ^zu., ^aufs., ^das.+hab/hat, halt/hielt/hält, brech/brach, ^großes., glaub, ^gutes., fall/fiel, ring, ^sein+geb/gab', Wurm: 'drin.', Wurst: 'um.+geh, mir./dir./ihm./ihr./uns./euch./ihnen.', Zahn: 'auf.+fühl, zu~leg, haar, beiß, zusammen., zeit', Zaun: 'streit+brech', Zeit: '^letzt, ^erst, ^zur., ^höchste., vertreib/vertrieb, tot., ^seinerzeit, ^dieser.+zu., ^aller., verlier/verlor, totschlag, ^freien., ^freie., nehm+sich., lass+sich., ^alten.+zu., >seines., >ihres.', Ärmel: 'schüttel+aus.', Gewalt: '^mit., ^der.+in., ^aller., >über., >des., >der., ^seiner., ^ihrer., ^meiner., ^in.', Stadt: '<klein, fluss', Feuer: 'zigar, pfeife, bat., bitte, fang/fing, ^offenem., geb/gab, eröffn, leg, stell', Besuch: 'hab/hat, bekomm/bekam, ^auf., ^zu.', Wunder: '^kein., ^blaues., nehm', Höhe: '^der.+von., ^der.+in., ^die.+in., ^der.+auf., euro, mark., summe, kosten, betrag, preis, ^gleicher., <sanft, <gelind, klett', Ordnung: '^in., ^zur., ^der., halt/hielt', Frau: '^zur., ^eine.+hab/hat, kinder., ^gnädig, unser/unsr+lieb, >und.+tochter, des.+hauses.', Nachricht: '^gut, ^schlecht, ^neu, ^letzt, ^den.+in., fernseh, radio, geb, verbreit, tod, überbring/überbrach, brach/bring', Stück: 'weit, ^am., ^freien., <stark, halt/hielt',
     Fleisch: '^im.',
-    Leben: '^am., ^ums.',
-    Mann: '^zum.',
-    Haus: '^von.',
-    Kraft: '^in.',
-    Mitte: '^ihrer., ^unserer., ^eurer.',
-    Ort: '^im.',
-    Ehre: '^in.'
+    Leben: '^am., ^ums., ins.+ruf/rief, >lang., schenk, ^täglich, führ, nehm, setz, mach, kost, ^öffentlich, ^zum.',
+    Mann: '^zum., an.+den.+bring/brach, weib, >für., maus.',
+    Haus: '^von., aus.+gut, ^außer., hof., nummer, ^ganze., ^nach.',
+    Kraft: '^in., ^außer., <treibend, >des., >der., <best',
+    Mitte: '^ihrer., ^unserer., ^eurer., in.+die.+nehm',
+    Ort: '^im., ^am., ^vor., <klein, >und.',
+    Ehre: '^in.',
+    Jahr: 'in.+die.+komm, jahr.+für.', Kind: '^von., bekam, bad', Ende: '^letzten., nehm, setz, mach, komm+zu., mein, ^dicke., ^selben.', Bild: '^im., sich.+mach, mir.+mach, dir.+mach, ^genaues., gewinn/gewann, ^klares., präg', Name: 'dem.+nach., mach, nenn', Liebe: '^meine., ^mein', Freund: '^ihr., ^ihrem., ^ihren.',
+    Freundin: '^seine., ^seiner., ^meine., ^meiner., ^deine.', Geschichte: '>der., >des., >zeigt., <dumm, <schön, ^der.+in.', Zahl: '<rot, <schwarz', Ziel: '^am., ^ans.', Vater: '>unser., ^heilig',
+    Partei: 'ergreif, nehm, ergriffen', Tod: '^zu., ^auf.+und.', Politik: '>der., >des.', Regel: '^der.+in.', Angst: 'mach', Erfahrung: '^in., mach', Kreis: 'familie, <höher, <best, ^im.+freund', Reise: '^auf.',
+    Luft: 'hol, an~halt/hielt, schnapp, bekam, bekomm, schnür, setz, lös, ^dicke., ^freien., ^freie., geh+in., ring, ^dünne., ^dünner.', Farbe: 'bekenn, pinsel, streich, strich, eimer, topf, trocknet', Nummer: '>sicher.',
+    Erde: '^zur., ^ebener., auf.+der.+lieg, auf.+der.+sitz/saß, auf.+der.+schlaf/schlief, auf.+die.+werf/setz/leg', Berg: '^den.+über., halt/hielt, ^hinterm., ^hinter., versprech, versetz',
+    Größe: 'mann, frau, geist, seele, person', Hoffnung: '^guter., mach', Feld: 'räum, ^ins., ^freiem., ^offenem.', Ecke: 'um.+bring/brach', Gelegenheit: 'bei.',
+    Glas: 'brille', Gestalt: '^in., nehm, form, verwandel, natürlich', Ursache: '^keine.', Länge: '>nach., ^die.+in.', Flug: '^im.', Gewicht: '^ins., leg',
+    Stufe: '<höchst, <nächst, <niedrigst, entwicklung', Absicht: '^mit., ^ohne.', Mut: '^guten., ^frohen., ^gutem., ^frohem.', Zufall: '^durch., <glücklich, <rein', Vermögen: '<best', Vorsicht: '^mit.',
+    Kette: 'hals, perle, gold, schmuck, trug', Stille: '^aller., ^im.', Ausgang: 'prozess, prozeß, krieg, wahl, streit, glücklich, ungewiss, tödlich', Trauer: 'trag, kleid', Irrtum: '^im.',
+    Flur: '^weiter.', Husten: '^beim., ^zum., ^vom.', Schlüssel: '^der.+zum.', Schuss: '^in.', Boot: 'sitz+selb, sitz+gleich, ^selben., ^gleichen.', Zunge: 'lieg, lös, beiß, zerbrech, zergeh', Macht: '^in.', Bedingung: '^unter.',
+    Freude: 'mach, ^mit., ^vor.', Hof: '^und., mach', Blut: 'lass, ^böses., ^blaues., ^ruhig., schwitz', Anfang: 'mach, nehm',
+    Gesicht: 'zeig, verzieh/verzog, schneid/schnitt, mach+lang, ^wahres., verlier/verlor, wahr., schlag', Brot: 'verdien', Geld: 'hinauswerf, schwimm', Stimme: 'geb/gab, abgeb',
+    Wald: 'bäume', Baum: 'wald.+vor.', Gefühl: '^nach.', Zeichen: 'setz, ^im.', Stunde: 'schlag/schlug, ^stille., ^elfte, ^blaue', Grab: 'bring, schaufel', Tasche: 'steck, lieg, greif',
+    Ball: 'bleib+am.', Messer: 'lauf', Faden: 'verlier/verlor, häng', Ast: 'säg', Honig: 'schmier', Butter: 'alles.', Salz: 'wunde', Ei: 'gleich', Kaffee: 'kalt.',
+    Moment: '^mal., ^einen.+mal.', Klasse: '^erster., ^zweiter.', Markt: 'bring, komm', Schmerz: 'lass', Zweifel: 'steh, ^außer.', Meer: '^mehr.', Geschmack: 'komm, find/fand',
+    Glaube: 'schenk', Traum: 'fall/fiel', Natur: 'lieg', Beispiel: 'geh+voran', Erinnerung: 'ruf', Kunst: 'stück', Wunsch: '^auf.', Grenze: 'halt/hielt, setz'
   };
   // Verbs in phrases where their English word would be wrong: "Atem holen", "Platz nehmen".
   const phrases = {
-    nehmen: 'schwer., leicht., krumm., platz., ende., anspruch., schaden., anstoß., übel., stellung., acht., kauf.', holen: 'atem, luft.', zählen: 'jahre, zu.+den., zum., zur.', fallen: 'schuss, schuß, wort, name, schwer., leicht., es., ohnmacht',
-    kommen: 'zuschulden., darauf., drauf., dahinter., dazu., davon., zustande., abhanden., zur.+welt/ruhe/sprache, ums.+leben., zu.+sich., in.+frage., auf.+gedanke/idee',
-    gewinnen: 'zeit., eindruck, vertrauen, fassung, abstand, höhe., bedeutung, oberhand, überzeugung, herz, boden., kraft, einfluss, einfluß, übersicht, einsicht, gestalt',
-    liegen: 'daran., nahe., fern., sinn.', bleiben: 'nichts., zeit., wahl.', brauchen: 'stunde, minute, tage., woche, monat, jahre., lange.',
-    bringen: 'ums.+leben., zur.+welt., fertig., übers., über.+sich., zum.+lachen/schweigen/weinen/stehen, in.+ordnung/gefahr/verlegenheit/bewegung, zustande., es.+zu.',
-    stehen: 'auf.+seite., es., zeitung, brief, buch, zettel, schild, liste, geschrieben, text, bibel, akte, papier, artikel, verfügung, sinn., fest., frage., rede., verdacht',
-    schließen: 'auf.+lass/laß/läss/läß/ließ, freundschaft, frieden, vertrag, arm, herz, ehe., bund, bündnis, bekanntschaft', helfen: 'nichts., alles., wenig.', erscheinen: 'ihm., mir., dir., uns., ihnen., buch, zeitung, heft',
-    laufen: 'fuß., fuss., film, gefahr, radio, fernseh, geschäft, nase, gut., schlecht., schief., band., motor, maschine, wasser, tränen, schauer, uhr., prozess, alles.',
-    gehen: 'atem, puls, geschäft, laden., uhr., wind., fenster.+auf., es., erfüllung, gut., schlecht., besser., schief., vor.+sich., zu.+ende., zur.+neige, nahe.', erkennen: 'zu.+geb',
-    erhalten: 'gleichgewicht, leben., frieden',
-    bekommen: 'gesicht.+zu.'
+    nehmen: 'schwer., leicht., krumm., platz., ende., anspruch., schaden., anstoß., übel., stellung., acht., kauf., abschied, rücksicht, anteil, einfluss, einfluß, kenntnis, empfang, zuflucht, reißaus, wunder., abstand, einsicht, angriff, leben, wort, gang., verhör, bezug, besitz, schutz, beispiel, partei, form, gestalt, ernst., genau., wahr., lauf., folge., mund., zeit., beschlag, gewahrsam, haft, obhut, pflicht, würfel, schule., blatt, schritt., gift., hof., gern., arbeit., urlaub., notiz., arm., übel, nichts., ihnen., ihm., ihr., mir.', holen: 'atem, luft., rat., hilfe., ein., erkältung, tod., nase.', zählen: 'jahre, zu.+den., zum., zur., dazu., darauf., auf., stunden, unter., drei.', fallen: 'schuss, schuß, wort, name, schwer., leicht., es., ohnmacht, entscheidung, urteil, wahl, blick, last., krieg, gefecht, schlacht, front., rahmen, groschen, würfel, schloss., schloß., nerven, wörter, bemerkung, satz., sätze, begriff, licht, verdacht, rolle, auge, augen., lästig, arm., arme., rücken., tor., preis, temperatur, nacht., schlaf., hand., hände., schatten, gewicht, sinn, opfer, hals., gnade, ungnade, schweigen, stein, masche, regierung, stadt., soldat, maske',
+    kommen: 'zuschulden., darauf., drauf., dahinter., dazu., davon., zustande., abhanden., zur.+welt/ruhe/sprache, ums.+leben., zu.+sich., in.+frage., auf.+gedanke/idee, es.+zu., es.+zum., es.+zur., es.+darauf., es.+anders., wort., einsatz, betracht, fall., licht., sache., kräften, reihe., gang., schwung, quere, gelegen., infrage., schaden, ergebnis, schluss., schluß., ansicht, besinnung, bewusstsein, bewußtsein, vernunft, ausdruck, geltung, vorschein, tragen., ende., stillstand, verstand, atem, recht., teuer., vorbei., drum., umhin., zugute., klar., schlimm, hinweg., geld, wohlstand, macht., ruhe., sprache., nahe., entgegen., zuvor., gleich., halt., vor.+gericht, herzen., rat., frage., sommer, winter, frühling',
+    gewinnen: 'zeit., eindruck, vertrauen, fassung, abstand, höhe., bedeutung, oberhand, überzeugung, herz, boden., kraft, einfluss, einfluß, übersicht, einsicht, gestalt, sicht, land., ansehen, einblick, freund, liebe., gunst, interesse, an., lieb., spiel.+leicht',
+    liegen: 'daran., nahe., fern., sinn., an.+es., hand., herzen., grund., ursache, problem, fehler, schuld, unterschied, wahrheit, führung, platz., bei.+prozent, prozent, sterben., darin., magen., temperatur, preis, luft., blick, lächeln, schatten, ton., schweigen, zugrunde, macht., krieg, streit, wach., richtig., falsch., ohren, blut., krank., brach., frage, geheimnis, bedeutung, wert, kraft, zukunft, hoffnung, vor.+dir./mir.', bleiben: 'nichts., zeit., wahl., dabei., es., bei., aus., übrig, treu., erhalten., erspart, geheimnis, rätsel, leben., offen., unklar, verborgen, unbekannt, ergebnis, erfolg, frage, hoffnung, trost, wochen., ort., wenig., schuldig, liegen., stehen., sitzen., hängen., stecken., stehn., weniger., mehr., viel., nur.', brauchen: 'stunde, minute, tage., woche, monat, jahre., lange., nur.+zu., nicht.+zu., nichts.+zu., kein+zu., weile., jahr., tag., zeit.',
+    bringen: 'ums.+leben., zur.+welt., fertig., übers., über.+sich., zum.+lachen/schweigen/weinen/stehen, in.+ordnung/gefahr/verlegenheit/bewegung, zustande., es.+zu., ruhe., fassung, ende., licht., tag., markt, spiel., ausdruck, erfahrung, kontrolle, vorschein, sprache., idee, gedanken, verbindung, schwung, glück, unglück, freude, vorteil, opfer, erfolg, hinter., konzept, kopf., herz, aus.+der., punkt, sicherheit, zusammen., dazu., gang., gericht, zeit., fall., verzweiflung, vernunft, weg., geltung, ertrag, geld, nutzen, nahe., verderben, wort, ton., laut., krächzen, zum., um.',
+    stehen: 'auf.+seite., es., zeitung, brief, buch, zettel, schild, liste, geschrieben, text, bibel, akte, papier, artikel, verfügung, sinn., fest., frage., rede., verdacht, darauf., drauf., darin., drin., daran., karte, vertrag, plan., programm, inschrift, raum., kleid., schlecht., gut., bevor., zu.+hinter., dahinter., an.+der.+spitze, krieg, hoch., still., kopf., modell, spiel., bereit., offen., leer., weg., wege., zeile, seite, buchstabe, roman, abkommen, wort, name, wahl., verbindung, kontakt, vor.+entscheidung/frage/problem/rätsel, sache, aktie, chance, macht., pate., mann.+seinen., schlange., wache., feld.+korn., korn., getreide, blüte, flammen, brand., frei, fest, treu, gegenüber, vor.+gericht, unter., kurz., noch.+aus, verfassung, gesetz',
+    schließen: 'auf.+lass/laß/läss/läß/ließ, freundschaft, frieden, vertrag, arm, herz, ehe., bund, bündnis, bekanntschaft, darauf., kreis., lücke, handel, wette, kompromiss, geschäft, reihe, augen.+für.', helfen: 'nichts., alles., wenig.', erscheinen: 'ihm., mir., dir., uns., ihnen., buch, zeitung, heft, zeitschrift, roman, artikel, verlag, band., sinnlos, möglich, unmöglich, seltsam, klein., groß.',
+    laufen: 'fuß., fuss., film, gefahr, radio, fernseh, geschäft, nase, gut., schlecht., schief., band., motor, maschine, wasser, tränen, schauer, uhr., prozess, alles., schiff, hase, fass, fluss., bach., vertrag, frist, grenze, weg., straße, riss, riß, linie, mauer, gefühl, leitung, kabel, strom., programm, plan, sache, rücken., schritt, rechnung, amok, sturm., zeit., spiel, gespräch, stück., fernseher, dinge., geschehen, faden, narbe, wand., arme., ganz., es.',
+    gehen: 'atem, puls, geschäft, laden., uhr., wind., fenster.+auf., es., erfüllung, gut., schlecht., besser., schief., vor.+sich., zu.+ende., zur.+neige, nahe., nichts., alles., hocke., zimmer, blick., bruch., grunde., sache., werk., rede., gerücht, raunen, murmeln, riss., riß., ruck., nerven, kopf., herz, herzen, hals., kragen, klingel, glocke, weg.+seinen., fehl., um.+leben/geld, wette, konto, kosten, wärme, schmerz, zittern, geruch, gefahr, streit, licht, laterne, lampe, motor, maschine, geld, zeit., jahr., tag., sommer, winter, nacht., brief, straße., bewegung, richtung, sinn., verloren., dort.+zu., hoch., wunsch, traum, los., vorstellung, kräfte, bord., auf.+dieses, fremd., tür., schuss, stimme, lied, ball., unter., stich, plan., ganz., rechten., angelegenheit, luft., leer., nah., pleite., klar., an.+die.+hand., schlafen., essen., baden., schwimmen., aufs., verstand, würde, aus.+dem.+weg., kopf.+durch.', erkennen: 'zu.+geb',
+    erhalten: 'gleichgewicht, leben., frieden, erhält.+sich., form, bestand',
+    bekommen: 'gesicht.+zu., kind., angst., hunger., durst., lust., recht., gänsehaut, luft., schreck, boden, besuch, hände, griff, kopf., fieber, zähne, gut., schlecht., heraus., es.+mit., wind., nase, auge, mund., tür., auf., flecken, risse, falten, farbe, bescheid, antwort., stimme, gesicht, zug., ruf, lohn, spitz, haue, prügel',
+    werfen: 'blick, frage, schatten, licht., falten, handtuch, haufen, kopf., bett., knie., tor., gewicht, junge., auge, schmutz, waage, bord., vor., aufs., hals., anker',
+    zeigen: 'mit., zum., zur., nach., aufs., in.+die., in.+richtung, interesse, wirkung, uhr., zähne, schulter, hinauf., hinüber., hinaus., nadel, geduld, mut., stärke, gefühl, schwäche, erst., sich., auf.',
+    spielen: 'rolle, geschichte, roman, film., handlung, szene, mund., lächeln, hand., gedanke, gedanken, farbe, wind., feuer., streich, hof.+den., theater., trumpf, spiel., leben, zufall, muskeln',
+    springen: 'blut, wasser, motor, wagen, auto, funken, schloss., schloß., tür., tor., fenster, klinge, glas., knospe, saite, blick., auge, augen., ball., strahl, quelle, bresche, lippe, dreieck',
+    schieben: 'schuld, wache, bank., verantwortung', folgen: 'daraus., rat., wort, beispiel, befehl, gehorsam, daran., einladung, ruf., ruf+dem.', lesen: 'messe, gesicht, augen, leviten, trauben, vorlesung, zwischen.',
+    sprechen: 'urteil, recht., bände, dafür., dagegen., gegen., sich., fall, segen', schlafen: 'bein, arm., fuß., hand., miteinander',
+    brechen: 'licht, stimme, auge, augen., rekord, eis.+das., bahn., schweigen, widerstand, stab, tränen, ehe., streit, zaun, blick., welle, nacht., krieg., feuer., zusammen., herz.+übers., lieg, wüst',
+    drücken: 'schulbank, auge., schuh, hand., sorge, preis, stimmung, schulden, nase., daumen, brust., herz, gemüt, lippe, kuss, kuß', bauen: 'mist, unfall, auf., acker, getreide, wein.',
+    fangen: 'feuer., grille, wieder., an.', rufen: 'leben., gedächtnis, erinnerung, waffen, ordnung, hilfe.', fliegen: 'schule, herz, hof., atem, puls, zeit., luft., rausgeflogen, kopf.',
+    kochen: 'wut, zorn, blut, kaffee, tee.', brennen: 'auge, augen, haut, wunde, sonne., herz, ungeduld, darauf., licht, lampe, nägel, wange', waschen: 'kopf., hände.+in.+unschuld',
+    verlieren: 'wort, sich., auge, augen, darüber.', verstehen: 'spaß, unter., darunter., davon., nichts.+von., etwas.+von., sache, handwerk, anders.', leben: 'wohl., hoch., auf., von., davon., film',
+    wissen: 'bescheid, rat., dank., weder., zu.+schätzen/helfen, ein.+aus., davon.+will, will., gott., weg.', sterben: 'vor., langeweile', verlassen: 'kraft, mut., kräfte',
+    schreiben: 'sich., recht., geschrieben.+steh, krank., gut., groß., klein., groß, ohren', tanzen: 'nase, reihe', malen: 'teufel', backen: 'brötchen', riechen: 'braten, lunte, leiden, kann.+nicht.',
+    reden: 'gewissen, leicht., gut., ein.', retten: 'sich.+vor.', schreien: 'himmel', kaufen: 'sack',
+    sitzen: 'anzug, kleid., hut., jacke, hieb, patsche, tinte, klemme, gefängnis, hose, lektion, krawatte, schreck', suchen: 'rat., streit, weite., das.+weite., abstand',
+    berühren: 'thema, peinlich, seltsam, unangenehm, frage, tief.', wachsen: 'kopf., hals., ans., gras, gefühl', stehlen: 'zeit., schau, gestohlen.+bleib', danken: 'abdank',
+    hören: 'gehört.+sich., gehört.+dazu., gehört.+zu.', fühlen: 'zahn, puls', lernen: 'laufen., gehen.', warten: 'schwester., kind., kranke, auf+sich.',
+    finden: 'tod, ruhe., gefallen, beifall, ende., schlaf., gehör, anwendung, verwendung, anerkennung, interesse, geschmack, trost, halt., heraus., es., statt., anklang, zugang',
+    sehen: 'gern., gern, ähnlich, entgegen, rot., schwarz., kommen.', lachen: 'ins.+fäustchen, sonne, glück', kosten: 'leben., mühe, überwindung', lügen: 'gedruckt', erreichen: 'nachricht, brief, ruf'
   };
   // An adjective before one of these nouns: "schönen Dank", "helles Haar", "falscher Bart".
   const before = {
-    schön: 'mann männer herr knabe kerl bursche dank gruß grüße bescherung', hoch: 'feiertag aufregung maß grad alter gestalt mann frau herr fest tier stiefel schuhe baum bäume', hell: 'haar haut freude stimme bier', falsch: 'zahn zähne bart name pass haar geld freund wimper',
-    vergangen: 'weihnacht nacht woche jahr monat sommer winter sonntag', stark: 'hunger durst regen schnee verkehr rauch dampf husten frost nebel schmerz erkältung fieber', leise: 'hoffnung ahnung zweifel verdacht',
-    tief: 'verbeugung nacht winter wolke', lustig: 'gesellschaft feuer witwe', glücklich: 'zufall umstand umständ reise',
-    letzt: 'grund ende',
-    spannend: 'narbe haut stirn'
+    schön: 'mann männer herr knabe kerl bursche dank gruß grüße bescherung geschicht stück gefühl reden brot essen geld leistung verdienst erfolg wetter', hoch: 'feiertag aufregung maß grad alter gestalt mann frau herr fest tier stiefel schuhe baum bäume zeit besuch ehre mut. roß ross bogen kante bedeutung wert', hell: 'haar haut freude stimme bier tag farbe kleid anzug holz hose stoff begeisterung aufregung wahnsinn verzweiflung', falsch: 'zahn zähne bart name pass haar geld freund wimper schlange spiel fährte ton',
+    vergangen: 'weihnacht nacht woche jahr monat sommer winter sonntag', stark: 'hunger durst regen schnee verkehr rauch dampf husten frost nebel schmerz erkältung fieber unwetter trab raucher trinker beifall blutung andrang stück verspätung gewitter bewegung wolke gefälle seiten seite interesse zweifel neigung eindruck', leise: 'hoffnung ahnung zweifel verdacht',
+    tief: 'verbeugung nacht winter wolke teller ausschnitt seufzer sonne stand eindruck', lustig: 'gesellschaft feuer witwe gesell bursch leute lied leben musik brüder bruder vogel kerl', glücklich: 'zufall umstand umständ reise hand fügung ausgang griff geburt',
+    letzt: 'grund ende zeit schrei',
+    spannend: 'narbe haut stirn',
+    gut: 'ding hoffnung teil stück hirte mut. ruf rat', neu: 'nachricht', klein: 'finger zeh stunde weile bruder schwester geld hunger gelegenheit',
+    schnell: 'antwort bewegung blick entscheidung hilfe abschied ende erfolg lösung schritt hand wort griff', gleich: 'recht teil größe', bekannt: 'gesicht stimme',
+    nächst: 'nähe nachbar verwandt umgebung freund angehörig', frei: 'stelle himmel feld natur stück hand rede lauf fuß beruf mitarbeit bahn hals', voll: 'ernst gang lauf galopp recht hals stunde fahrt',
+    nah: 'umstand umständ auskunft information angabe untersuchung betrachtung verwandt beziehung bekannt freund osten', dick: 'luft freund ende bauch kuss kuß',
+    ruhig: 'straße gegend ort zimmer stunde platz gewissen ecke stelle', teuer: 'freund bruder vater mutter herr kind rat', wild: 'wein ehe streik',
+    schwach: 'hoffnung duft trost geräusch schein stunde seite kopf', scharf: 'essen suppe soße senf gewürz munition hund kurve trab',
+    heftig: 'frau mann mensch kind regen diskussion liebe kritik wort reaktion protest atem herz kopf wind weinen fieber',
+    kräftig: 'schluck farbe suppe mahlzeit frühstück kraut kräuter bergkräuter geruch regen', glatt: 'straße weg eis lüge', sauer: 'gurke regen apfel', schmal: 'gesicht lippe kost',
+    faul: 'apfel äpfel ei. holz zahn zähne fleisch obst geruch wasser ausrede witz zauber', stumpf: 'auge blick gefühl geist nase haar farbe winkel',
+    kahl: 'baum bäume wand wände ast äste zweig zimmer feld fels berg hügel stelle', zart: 'haupt alter fleisch', dunkel: 'anzug ahnung punkt vergangenheit geschäft', alt: 'schachtel', rund: 'summe geburtstag million',
+    blau: 'auge. brief. fleck wunder montag', schwarz: 'brett', grün: 'hering witwe zweig', rot: 'faden', einfach: 'fahrt fahrkarte', hart: 'ei. währung nuss brot. los.', heiß: 'eisen luft draht tipp phase', zweit: 'wahl gesicht', erst: 'hilfe beste hand',
+    arm: 'schlucker ritter', treu: 'seele', spitz: 'zunge bemerkung', leer: 'versprechen wort phrase blick', bitter: 'ernst', golden: 'mitte', nüchtern: 'magen',
+    warm: 'empfang', weich: 'knie', fern: 'osten', trocken: 'humor', blind: 'passagier alarm fleck', still: 'wasser teilhaber post reserve', kalt: 'schulter füße dusche', böse: 'blick'
   };
   const meanings = {
     Aufzug: 'theater bühne szene drama lustspiel seltsam lächerlich festlich feierlich komisch', Ball: 'tanz tänz walzer orchester *ballkleid masken eingeladen', Bauer: 'schach *käfig kanarien',
-    Bild: 'schlagzeile kiosk', Brunnen: 'plätscher statue marmor springbrunn', Brust: 'säugling busen stillte', Eis: 'vanill schoko waffel eisdiele', Fleisch: 'sünd leib wunde', Flucht: 'zimmern gemächer',
+    Bild: 'schlagzeile kiosk', Brunnen: 'plätscher statue marmor springbrunn marktplatz stadtplatz park', Brust: 'säugling busen stillte', Eis: 'vanill schoko waffel eisdiele kugel schleck becher sorte', Fleisch: 'sünd leib wunde', Flucht: 'zimmern gemächer',
     Flügel: '*klavier tasten *konzert akkord sonat salon pianist *musik melod', Fliege: 'anzug hemd frack seiden', Drache: 'papier steigen bunt', Flur: 'feld wiese acker saat', Fuchs: 'hase sattel zügel ritt reiter hengst stute trab galopp', Gehalt: 'alkohol prozent',
-    Geschichte: 'mittelalter altertum weltgesch lehrbuch', Gesicht: 'vision prophet', Gewalt: 'vollmacht elterlich väterlich göttlich höhere', Hals: 'halsschmerz heiser kratzt kloß', Heft: '*schwert dolch kling degen säbel',
-    Hof: 'bauer knecht vieh magd erbe könig kaiser fürst herzog majestät residenz hofdame audienz pacht', Kamin: 'schlot ruß schornstein', Kreis: 'landrat bezirk', Kreuz: 'trumpf karo skat rückenschmerz',
-    Krone: '*baum eiche buche linde wipfel laub gulden heller taler bezahl kostet', Kunde: 'botschaft froh verbreit überbrach', Laden: '*fenster klapper verriegel', Mannschaft: '*schiff *boot kapitän matros anker',
+    Geschichte: 'mittelalter altertum weltgesch lehrbuch historisch historiker menschheit epoche professor antike', Gesicht: 'vision prophet', Gewalt: 'vollmacht elterlich väterlich göttlich höhere', Hals: 'halsschmerz heiser kratzt kloß', Heft: '*schwert dolch kling degen säbel',
+    Hof: 'bauer knecht vieh magd erbe könig kaiser fürst herzog majestät residenz hofdame audienz pacht', Kamin: 'schlot ruß schornstein dach dächer', Kreis: 'landrat bezirk', Kreuz: 'trumpf karo skat rückenschmerz',
+    Krone: '*baum eiche buche linde wipfel laub gulden heller taler bezahl kostet', Kunde: 'botschaft froh verbreit überbrach', Laden: '*fenster klapper verriegel', Mannschaft: '*schiff *boot kapitän matros anker §matrose §deck §kapitän §schiff',
     Maschine: 'pilot flughafen landebahn cockpit propeller absturz passagier getippt tippte farbband', Mutter: 'schraub bolzen gewinde', Partei: 'mieter hausflur', Pfeife: 'schrill schaffner lokomotiv triller polizist',
     Prüfung: 'schicksal gottes', Reis: 'besen *zweig pfropf', Rezept: 'arzt ärzt doktor apothek verschr medizin', Rock: '*musik *konzert gitarre', Satz: 'sprang springt sprung symphon sinfon sonat',
-    Schatz: 'küss kuss geliebt verliebt', Schiff: 'altar kanzel orgel gewölb', Schuss: 'kaffee cognac kognak', Spiegel: 'ausgabe blätter redakt journalist artikel zeitschrift', Spitze: 'bluse saum schleier haube seide klöppel kleid taschentuch',
-    Stern: 'redakt zeitschrift', Stimme: 'abstimm mehrheit parlament stimmzettel wähler kandidat', Stück: 'theater bühne aufführ aufgeführt schauspiel premiere publikum', Stunde: 'unterricht latein *klavier schwänz',
-    Tasche: 'mantel jacke hose weste kittel schürze uniform steck zog griff hand hände rock', Witz: 'geistreich fein scharf', Turm: 'schach', Umschlag: 'fieber wunde krank arzt feucht schwoll geschwollen', Versuch: 'labor physik chemi experiment mikroskop',
-    Welt: '*zeitung redakt kiosk', Zeit: 'redakt kiosk', Ziel: 'reise fahrt fahren fuhr wander kilometer bahnhof',
-    Kleid: 'uniform livree goldknöpf mönch orden',
+    Schatz: 'küss kuss geliebt verliebt', Schiff: 'altar kanzel orgel gewölb', Schuss: 'kaffee cognac kognak', Spiegel: 'ausgabe blätter redakt journalist artikel zeitschrift', Spitze: 'bluse saum schleier haube seide klöppel kleid taschentuch berg turm baum gipfel kirch',
+    Stern: 'redakt zeitschrift', Stimme: 'abstimm mehrheit parlament stimmzettel wähler kandidat', Stück: 'theater bühne aufführ aufgeführt schauspiel premiere publikum', Stunde: 'unterricht latein *klavier schwänz §mathe §lehrer §schüler §klasse schule',
+    Tasche: 'mantel jacke hose weste kittel schürze uniform steck zog griff hand hände rock', Witz: 'geistreich fein scharf', Turm: 'schach', Umschlag: 'fieber wunde krank arzt feucht schwoll geschwollen', Versuch: 'labor physik chemi experiment mikroskop nachmach forscher forscherin wissenschaft studie proband ergab gemessen messung',
+    Welt: '*zeitung redakt kiosk', Zeit: 'redakt kiosk', Ziel: 'reise fahrt fahren fuhr wander kilometer bahnhof strecke flug route karte ankunft ankomm zug',
+    Kleid: 'uniform livree goldknöpf mönch orden adam',
     Spiel: '§violin §geige §klavier §musik §orgel §flöte',
     Nagel: 'finger kau',
     Ufer: '§fluss §fluß §strom §bach §kanal',
     Stall: 'huhn hühner schwein kaninchen',
-    Kissen: 'sofa sessel stuhl kanapee'
+    Glas: '*marmelade *gurke *honig einmach speisekammer vorrat deckel eingemacht',
+    Maus: 'computer klick bildschirm tastatur',
+    Kissen: 'sofa sessel stuhl kanapee',
+    Schwester: 'krankenhaus klinik patient spritze oberin kloster station arzt ärzt doktor', Junge: 'alten katze hündin nest wölfin bärin *jungtier säug', Wand: 'kletter fels', Fahrt: 'schiff kapitän meer segel',
+    Schrank: 'kleid mantel mäntel anzug hemd wäsche schlafzimmer', Rechnung: 'mathe tafel', Vertrag: 'frieden', Schatten: 'hitze kühl', Farbe: 'maler', Bett: 'strom'
   };
   // A skirt only next to a woman: in older books "der Rock" is a man's coat.
-  const needs = { Prüfung: 'schüler schülerin schule lehrer lehrerin student studentin universität professor studium lernen lernte gelernt bestanden bestehen bestand durchgefallen note noten klasse abitur prüfungen', Rock: 'ihr ihre ihrem ihren ihres frau mädchen mutter tochter schwester fräulein magd dame witwe großmutter tante königin prinzessin' };
-  const api = { stems, idioms, phrases, before, meanings, needs };
+  const needs = {
+    Gewalt: 'polizei* opfer* krieg* brutal* drohte anwend* kinder* herrscht* hass* straße* tod* töt* schlag* schläg*',
+    Höhe: 'meter* zentimeter* breite länge berg* turm* kilometer* schwindel* messen',
+    Spitze: 'messer* nadel* finger* nase* bleistift* schwert* speer* pfeil* zweig* zunge* stock* schuh* feder* stiefel*',
+    Reihe: 'stuhl* stühle* bank bänke* bäume* häuser* saß* saßen sitz* stand* standen zähne* soldat* kinder* theater* kino*',
+    Umschlag: 'brief* papier* post* öffnete geld* karte* foto* adresse* marke*',
+    Versuch: 'erste* zweite* dritte* vierte* letzte* nächste* vergeblich* scheiter* gescheitert misslang* mißlang* gelang* gelungen* neue* wag* unternahm* unternommen flucht* zu wert', Prüfung: 'schüler schülerin schule lehrer lehrerin student studentin universität professor studium lernen lernte gelernt bestanden bestehen bestand durchgefallen note noten klasse abitur prüfungen', Rock: 'ihr ihre ihrem ihren ihres frau mädchen mutter tochter schwester fräulein magd dame witwe großmutter tante königin prinzessin',
+    Land: 'könig* regier* volk völker* grenze* fremd* sprache* krieg* regierung* ander* präsident* europa* politik* einwohner* reise* reisen gesetz* bürger* heimat herrsch* reich* arm* minister* partei* wahl* ausland* einwander* auswander* flücht* armee* hauptstadt*',
+    Grenze: 'land* länder* zoll* soldat* staat* überquer* pass flucht* posten schmuggl* deutsch* österreich* schweiz* französisch* wächter* visum polizei* dorf*',
+    Bedeutung: 'wort* wörter* satz* sätze* begriff* name* sprache* zeichen* traum* sinn* symbol* lied* text* ausdruck*',
+    Hof: 'fenster* haus* häuser* mauer* schule* treppe* gefängnis* wohnung* stock hinterhaus* garage* auto* tür* tor halle* kinder* hund* nachbar*',
+    Ufer: 'see meer* insel* küste* strand* boot* schiff* welle* ozean*', Eigenschaft: 'stoff* metall* material* chemisch* physikal* zahl* wasser*',
+    Tasche: 'leder* schulter* pack* trug tragen trägt gepäck* riemen* schwer* koffer* einkauf* stellte schul* reise* boden handtasche vergessen verloren stehlen gestohlen kaufte rucksack* tisch*',
+    Zustand: 'kranken* krank* patient* wetter* haus* gebäude* gesundheit* arzt* ärzt* schlecht* schlimm* gut* kritisch* maschine* auto* wagen* traurig* schrecklich*'
+  };
+  // The other way round: these adjectives have so many meanings that they are only swapped before nouns that begin like this ("*" for any part of the noun).
+  const only = {
+    schön: 'frau mädchen *garten *haus *häus tag blume *blüte land stadt auge kleid bild lied stimme gesicht hand haar tochter königin prinzessin prinz wiese pferd vogel vögel see meer berg aussicht sommer herbst frühling abend morgen nachmittag landschaft musik zimmer kirche braut *untergang *untergäng dame gebäude sache welt ort gestalt traum insel tal täler wald fest hochzeit jungfrau schwester kind baum bäume erinnerung brücke stern nacht pistole apfel äpfel bäuerin müllerin tier reiz',
+    hell: '*licht *sonne *mond *stern *feuer *flamme *lampe auge himmel zimmer raum fenster *schein blitz boden morgen saal küche',
+    hoch: '*turm *türm *berg *mauer *fenster *wand *wänd himmel preis *decke temperatur zahl geschwindigkeit *gebirg *fels *welle giebel *haus *häus *dach regal *zaun leiter *tor tür druck ton stimme kosten *gras *baum säule stuhl treppe kirche brücke',
+    stark: 'mann männer *arm hand hände wind gefühl kaffee tee *pferd stimme glied mensch frau land *holz pfosten charakter *geruch baum körper motor gegner armee *trank *tränk junge könig tier hund magnet strömung bein schulter mauer verdacht',
+    tief: 'wasser *see *loch *tal *täler stimme schlaf *wald *wälder *schnee brunnen graben *meer *wunde fluss fluß atemzug keller höhle schlucht narbe furche spur schweigen stille krise liebe *waldes herbst falte schacht',
+    kräftig: 'mann männer *arm hand hände stimme pferd junge mädchen schulter bein frau stoß schlag körper bursche wind',
+    scharf: '*messer klinge zahn zähne auge kante *stein schwert *axt ecke blick nase stimme wind verstand kralle schere zunge kritik ton säbel',
+    heftig: 'sturm schmerz streit kampf schlag schläge stoß stöße explosion bewegung gewitter zorn wut erschütterung',
+    frei: 'mensch mann männer nachmittag tag abend zeit land völk volk wille platz eintritt stadt städte welt leben zugang presse bürger vogel vögel atem sonntag samstag wochenende',
+    ruhig: 'stimme meer see wasser mann frau ton blick gesicht mensch wetter art schritt hand hände atem dasein junge'
+  };
+  const api = { stems, only, idioms, phrases, before, meanings, needs };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.NB = Object.assign(root.NB || {}, { cues: api });
 })(typeof self !== 'undefined' ? self : this);
