@@ -12,6 +12,7 @@
 - Turns PDF pages back into running text: it joins hyphenated words, drops page numbers and running headers, and finds the chapters.
 - Shows the German word in small type above an English word the first time it appears. After that, tap the word to see its meaning or hear it.
 - Says every word aloud with a recorded British voice, a man's or a woman's. The recordings are part of the project, so it sounds the same on every device and works offline once loaded.
+- Light, sepia or dark, four text sizes, usable by keyboard and offline.
 - Asks questions only if you want it to: pick the answer or type it. Each chapter ends with an optional practice round using its own sentences.
 - Leaves a word in German when the sentence does not make the meaning clear. "Sie *sah* glücklich *aus*" is not "saw".
 
@@ -57,6 +58,7 @@ Tap it and choose "Passt hier nicht". The home page then has a list you can copy
 
 - Öffnet EPUB, PDF, TXT und HTML ohne Kopierschutz und jeden Text, den du einfügst. Dein Buch bleibt auf deinem Gerät, ein Konto brauchst du nicht.
 - Beim ersten Mal steht das deutsche Wort klein über dem englischen. Danach tippst du das Wort an, wenn du die Bedeutung sehen oder es hören willst. Jedes Wort ist mit einer britischen Stimme aufgenommen, wahlweise Mann oder Frau.
+- Hell, Sepia oder Dunkel, vier Schriftgrößen, und es geht auch ohne Internet.
 - Fragen gibt es nur, wenn du sie einschaltest: auswählen oder eintippen. Am Ende jedes Kapitels kannst du die Wörter üben.
 - Passt ein Wort nicht, tipp es an und wähle »Passt hier nicht«. Die Liste auf der Startseite kannst du kopieren und hier als Issue schicken.
 

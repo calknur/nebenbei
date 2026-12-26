@@ -91,4 +91,47 @@ with sync_playwright() as p:
     y = i.evaluate("(()=>{const r=document.querySelector('.typ input').getBoundingClientRect(),d=document.getElementById('dlg').getBoundingClientRect();return[d.top,r.top,r.bottom,d.bottom]})()"); check('also where the keyboard lies over the page (Safari)', 0 <= y[0] and 0 < y[1] and y[2] < 420 and y[3] <= 421, y)
     i.evaluate("visualViewport.offsetTop=280;visualViewport.dispatchEvent(new Event('scroll'))"); i.wait_for_timeout(200); y = i.evaluate("(()=>{const r=document.querySelector('.typ input').getBoundingClientRect(),d=document.getElementById('dlg').getBoundingClientRect();return[d.top,r.top,r.bottom,d.bottom]})()"); check('and when Safari has pushed the page up', y[0] >= 280 and y[2] < 700 and y[3] <= 701, y)
     i.evaluate("visualViewport.offsetTop=0;visualViewport.height=760;visualViewport.dispatchEvent(new Event('resize'))"); check('the dialog comes down again', i.evaluate("document.getElementById('dlg').getBoundingClientRect().bottom") == 760); check('no script errors on the phone round', not errors, errors); b.close()
+
+# Every screen in every colour: names, contrast, width. And what makes the first minute and a slip of the finger easier
+AUDIT = """()=>{const out=[],seen=e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'&&!e.closest('[inert],.vh');
+  const rgb=c=>{const m=c.match(/[\\d.]+/g).map(Number);return m.length<4?[...m,1]:m},lum=c=>{const[r,g,b]=c.map(v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b};
+  const back=e=>{for(;e;e=e.parentElement){const c=rgb(getComputedStyle(e).backgroundColor);if(c[3]>.99)return c}return[255,255,255,1]};
+  for(const e of document.querySelectorAll('button,a[href],input,textarea,[role=button]'))if(seen(e)&&!(e.getAttribute('aria-label')||e.textContent.trim()||e.labels&&e.labels.length))out.push('no name: '+e.outerHTML.slice(0,80));
+  const w=document.createTreeWalker(document.body,4);let n;while(n=w.nextNode()){const e=n.parentElement;if(!n.data.trim()||!seen(e)||e.closest('script,:disabled')||e.closest('.en.on:has(rt)'))continue;
+    const a=lum(rgb(getComputedStyle(e).color).slice(0,3)),b=lum(back(e).slice(0,3)),k=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);if(k<4.5)out.push(k.toFixed(2)+' '+n.data.trim().slice(0,30))}
+  if(document.documentElement.scrollWidth>innerWidth)out.push('wider than the screen: '+document.documentElement.scrollWidth);
+  for(const e of document.querySelectorAll('.sheet:not([hidden])'))if(e.scrollWidth>e.clientWidth)out.push('sheet wider than itself');return[...new Set(out)]}"""
+with sync_playwright() as p:
+    b = browser(p); errors = []
+    for width in (320, 360, 412, 768, 1200, 1400):
+        c = b.new_context(viewport=dict(width=width, height=740), reduced_motion='reduce'); g = c.new_page(); g.on('pageerror', lambda e: errors.append(str(e))); found = []
+        look = lambda where: found.extend(f'{where}: {x}' for x in g.evaluate(AUDIT))
+        g.goto(serve()); g.wait_for_selector('#demo .en'); look('home'); g.click('#paste'); look('paste'); g.click('#dlg .x'); g.click('#sample'); g.wait_for_selector('#read:not([hidden])')
+        for colour in ('Hell', 'Sepia', 'Dunkel'):
+            g.click('#set'); g.locator('#dlg .seg button', has_text=colour).click(); g.locator('#dlg .seg button', has_text='Sehr groß').click(); look(colour + ' settings'); g.click('#dlg .x'); look(colour + ' page'); g.locator('#page .en').nth(6).click(); look(colour + ' card'); g.keyboard.press('Escape')
+            g.click('#toc'); look(colour + ' contents'); g.click('#dlg .x'); g.click('#train'); look(colour + ' practice'); g.locator('.opts .btn').first.click(); look(colour + ' answer'); g.click('#dlg .x')
+            g.locator('#page .en').nth(6).click(); g.click('text=Passt hier nicht'); look(colour + ' note')
+            g.click('#back'); g.wait_for_selector('.cover'); look(colour + ' shelf'); g.click('#go'); g.wait_for_selector('#read:not([hidden])')
+        g.click('#next'); g.click('#back'); look('shelf with words'); check(f'{width} px: every control has a name, contrast 4.5, no sideways scroll', not found, found[:6]); c.close()
+    c = b.new_context(viewport=dict(width=360, height=740)); g = c.new_page(); g.on('pageerror', lambda e: errors.append(str(e))); g.goto(serve()); g.wait_for_selector('#demo .en')
+    check('no "Weiterlesen" without a book', g.is_hidden('#go') and g.is_visible('#say'))
+    def refused(name, data, words): open(f(name), 'wb').write(data); g.set_input_files('#file', f(name)); g.wait_for_function("w=>document.getElementById('msg').textContent.includes(w)", arg=words, timeout=5000); check(f'{name}: the message helps', True)
+    with zipfile.ZipFile(f('brief.docx'), 'w') as z: z.writestr('word/document.xml', '<w/>')
+    refused('brief.docx', open(f('brief.docx'), 'rb').read(), 'Text einfügen'); refused('leer.txt', b'', 'leer'); refused('bild.jpg', b'\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01' * 20, 'kein lesbarer Text'); refused('alt.doc', b'\xd0\xcf\x11\xe0' + b'\x00' * 99, 'Word')
+    open(f('Windows.txt'), 'wb').write('Der alte König ging über die Brücke.'.encode('utf-16')); g.set_input_files('#file', f('Windows.txt')); g.wait_for_selector('#read:not([hidden])'); check('TXT saved as "Unicode" on Windows', 'über die' in g.inner_text('#page'), g.inner_text('#page')); g.click('#back')
+    g.click('#sample'); g.wait_for_selector('#read:not([hidden])'); g.wait_for_timeout(300); n = lambda: g.locator('#page .en').count(); was = n()
+    g.locator('#page .en').nth(6).click(); g.click('text=Passt hier nicht'); less = n(); g.click('#toast button'); check('"Passt hier nicht" can be undone', less == was - 1 and n() == was and not g.evaluate('JSON.parse(localStorage.nebenbei).notes.length'), (was, less, n()))
+    g.locator('#page .en').nth(6).click(); g.click('text=Auf Deutsch lassen'); g.wait_for_selector('#toast button'); less = n(); g.click('#toast button'); g.wait_for_timeout(900); check('"Auf Deutsch lassen" can be undone', less != was and n() == was and not g.evaluate('JSON.parse(localStorage.nebenbei).off.length'), (was, less, n()))
+    g.locator('#page .en').nth(3).focus(); g.keyboard.press('Enter'); inside = g.evaluate("document.getElementById('card').contains(document.activeElement)"); g.keyboard.press('Escape'); check('keyboard: Enter leads into the card, Escape back to the word', inside and g.evaluate("document.activeElement===document.querySelectorAll('#page .en')[3]"))
+    g.click('#set'); left = 0
+    for _ in range(40): g.keyboard.press('Tab'); left += g.evaluate("document.activeElement!==document.body&&!document.getElementById('dlg').contains(document.activeElement)")
+    check('keyboard: Tab stays in the open dialog', not left, left); g.keyboard.press('Escape')
+    g.click('#train')
+    while g.locator('.opts').count(): g.locator('.opts .btn').first.click(); g.locator('#dlg .btn.main').click()
+    r = g.evaluate("Object.values(JSON.parse(localStorage.nebenbei).words).reduce((n,w)=>[n[0]+w.g,n[1]+w.b],[0,0])"); check('after practice the missed words are listed', g.locator('.missed li').count() == r[1], r); g.click('#dlg .x')
+    g.evaluate('scrollTo(0,6000)'); g.wait_for_timeout(500); check('the thin line shows how far the book is read', 0 < float(g.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--far')")) < .3); g.click('#next'); g.wait_for_timeout(200); g.click('#back'); g.wait_for_selector('.cover'); check('the shelf starts with the book being read', g.inner_text('#go').split('\n') == ['Weiterlesen', 'Die Verwandlung'] and g.is_hidden('#sample'), g.inner_text('#go')); g.evaluate("document.getElementById('go').click()"); g.wait_for_selector('#read:not([hidden])'); check('and goes on in the second chapter', g.inner_text('#where').endswith('II')); c.close()
+    # offline, as an installed app: the service worker only runs on https, so the test lifts that condition
+    c = b.new_context(viewport=dict(width=360, height=740)); code = open(ROOT + '/app.js').read(); assert "location.protocol === 'https:'" in code; u = serve(); c.route('**/app.js', lambda r: r.fulfill(body=code.replace("location.protocol === 'https:'", 'true'), content_type='text/javascript')); g = c.new_page(); g.on('pageerror', lambda e: errors.append(str(e)))
+    g.goto(u); g.evaluate('navigator.serviceWorker.ready'); g.wait_for_function('navigator.serviceWorker.controller'); c.unroute('**/app.js'); c.set_offline(True); g.reload(); g.wait_for_selector('#demo .en'); g.click('#sample'); g.wait_for_selector('#read:not([hidden])'); check('opens and reads without a connection', g.locator('#page .en').count() > 40); c.close()
+    check('no script errors on the third round', not errors, errors); b.close()
 done()

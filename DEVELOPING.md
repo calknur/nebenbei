@@ -19,7 +19,7 @@ The app speaks German and says "du", because its readers are German speakers lea
 | `index.html`, `app.css` | The two screens: home (yellow, like a school edition) and reading page (German black, English blue) |
 | `app.js` | Shelf, reading page, word card, practice, settings, sound, storage |
 | `weave.js` | Decides which German words can be English in a sentence, and in what form. Also `plan()`: when each new word arrives. Runs in Node too, for the tests |
-| `cues.js` | Idioms and second meanings: next to which words a noun stays German ("die Nase voll", "Laden" as a shutter) |
+| `cues.js` | Idioms and second meanings: next to which words a noun, verb or adjective stays German ("die Nase voll", "Laden" as a shutter, "Atem holen", "falscher Bart") |
 | `book.js` | Opens EPUB, TXT, HTML and pasted text. Copies only harmless elements out of a book, never scripts or attributes |
 | `pdfbook.js` | Turns PDF pages back into running text |
 | `words.de-en.json` | The word file, made by `wordfile/build.py`. Never edit it by hand |
@@ -75,7 +75,7 @@ Each word is spoken after a short sentence and cut out, because Kokoro slurs sin
 
 **A fix for a wrong swap.** Add the sentence to `tests/traps.json` as `["sentence", "word", "keep"]` (or the right English form instead of `keep`), see it fail, then fix it in the right place:
 
-- an idiom or a second meaning of a noun: a line in `cues.js`, how to write one stands at the top of the file
+- an idiom or a second meaning of a noun, a phrase with a verb, an adjective before certain nouns: a line in `cues.js`, how to write one stands at the top of the file
 - grammar (particles, sich, zu + infinitive, articles): `noun`, `verb`, `adj` or `other` in `weave.js`
 - a wrong gender or a form that belongs to another word: `wordfile/fixes.py`, then run it. `noun` trusts the gender: "das Bauer" is not the farmer
 
@@ -83,12 +83,17 @@ If nothing can tell the meanings apart, take the word out of the list. Then look
 
 Claude's calls, 23 Dec 2026, easy to change: "Rock" turns into "skirt" only next to a woman, because in older books it is a man's coat. "Tasche" stays German near clothes and hands, where it is a pocket. "muss nicht" stays German, because "must not" means something else. Old spellings (Thür, Muth, roth, häßlich) are read like the new ones.
 
+Claude's calls, 26 Dec 2026: a few common words are only swapped where the sentence proves the meaning. "groß" is "big" only before things and animals (`BIG` in `weave.js`), because "große Freude" is great. "sah" needs something that is seen, otherwise it is "looked" or "seemed". "ging" needs a place, because clocks and shops "gehen" too. "suchte" needs "nach". "Prüfung" is an exam only near a school.
+
 Also Claude's call, 24 Dec 2026: with "Erst fragen" on, a word that is new in this spot is explained and not asked, because its German meaning already stands above it.
 
 **Something on the reading page.** Most readers hold a phone, so look at it at 320 and 360 pixels, turned sideways, dark, and in "Sehr groß". What to keep:
 
 - Anything that changes the length of the text takes `place()` before and calls `goTo()` after, or the reader loses the page. One paragraph can fill several screens.
 - Sheets sit on `--kb`, the height of the keyboard, and are never higher than `--vh`, what is left above it. `keyboard()` sets both where the browser doesn't shrink the page by itself (Safari). It is tested with a stand-in, not yet on a real iPhone.
+- `toast(text, undo)` with a function as second argument shows "Rückgängig". Whatever takes a word away from the reader gets one.
+- `dlg()` makes the page behind it `inert`, so Tab stays in the dialog. A card opened from the keyboard gets the focus and gives it back to its word.
+- Colours are the variables at the top of `app.css`, one line each for sepia and dark. `tests/app_test.py` measures the contrast on every screen, at least 4.5 to 1.
 - A new sheet calls `watch()` when it opens and `unwatch()` when it closes, so that Android's back key closes it and not the book.
 
 **A file format.** Write a function that returns the book shape above and call it from `open()` in `book.js`. Add the ending to `accept` in `index.html` and to the note under the buttons. Errors the reader should see: `err('…')` says in German what is wrong and what works instead. Anything big is loaded only when needed, as pdf.js is.
@@ -107,8 +112,8 @@ Never enter a name before the account exists: somebody else could register it an
 
 ## Tests
 
-    node tests/weave.test.js                 # over 400 sentences with traps, 1 second
-    python3 tests/app_test.py [folder]       # clicks through the app in Chrome, then what only a phone does, 40 seconds, saves screenshots
+    node tests/weave.test.js                 # over 700 sentences with traps, 1 second
+    python3 tests/app_test.py [folder]       # clicks through the app in Chrome, then what only a phone does, then every screen from 320 to 1400 pixels in every colour and offline, 2 minutes, saves screenshots
     python3 tests/pdf_test.py                # the sample book as PDF in 5 layouts, word for word
     python3 tests/pdf_test.py my.pdf         # what the import makes of a file of yours
 
