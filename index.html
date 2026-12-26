@@ -17,7 +17,8 @@
   <section class="top">
     <h1>Nebenbei</h1>
     <p class="demo" id="demo">Es war einmal ein alter König, der lebte mit seinen drei Töchtern in einem Wald.</p>
-    <p class="say">Lies dein eigenes Buch auf Deutsch. Nach und nach stehen englische Wörter darin. Tipp eines an, wenn du es nicht erkennst.</p>
+    <p class="say" id="say">Lies dein eigenes Buch auf Deutsch. Nach und nach stehen englische Wörter darin. Tipp eines an, wenn du es nicht erkennst.</p>
+    <div><button class="btn main go" id="go" hidden><b>Weiterlesen</b> <span></span></button></div>
     <div class="acts">
       <label class="btn main" for="file" id="pick">Buch öffnen</label>
       <input type="file" id="file" class="vh" accept=".epub,.pdf,.txt,.html,.htm,.xhtml,application/epub+zip,application/pdf,text/plain,text/html">
@@ -45,17 +46,19 @@
       <button class="btn" id="copy">Liste kopieren</button> <button class="link" id="clear">Liste leeren</button>
       <textarea id="copybox" readonly hidden aria-label="Notierte Fehler"></textarea>
     </div>
+    <p id="known" hidden></p>
     <ul id="words"></ul>
     <button class="link" id="more" hidden>Alle zeigen</button>
   </section>
-  <footer><p>Nebenbei ist frei und kostenlos. Wortdaten: Wiktionary und wordfreq, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de">CC BY-SA 4.0</a>.</p><p id="givefoot" hidden><a data-give>Für Nebenbei spenden</a></p></footer>
+  <footer><p>Nebenbei ist frei und kostenlos. Wortdaten: Wiktionary und wordfreq, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de">CC BY-SA 4.0</a>.</p><p id="install" hidden><button class="link">Nebenbei als App installieren</button></p><p id="givefoot" hidden><a data-give>Für Nebenbei spenden</a></p></footer>
 </main>
 
 <div id="read" hidden>
   <header class="bar">
     <button id="back" aria-label="Zurück zu deinen Büchern"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button>
-    <button id="toc" aria-haspopup="dialog"><span id="where"></span></button>
+    <button id="toc" aria-haspopup="dialog"><span id="where"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
     <button id="set" aria-label="Einstellungen" aria-haspopup="dialog">Aa</button>
+    <i id="far" aria-hidden="true"></i>
   </header>
   <article id="page" lang="de"></article>
   <nav class="foot" aria-label="Kapitel">

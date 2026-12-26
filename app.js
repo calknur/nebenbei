@@ -7,6 +7,9 @@
   const X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>';
   const EAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h4l5 4v-13l-5 4zM16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11"/></svg>';
 
+  /* Chrome and Edge offer to install the app; the button only shows where that works */
+  let offer = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); offer = e; $('install').hidden = false; });
+
   /* ---------- what is remembered on this device ---------- */
   const S = Object.assign({ level: 1, pace: 14, ask: false, mode: 'choose', size: 19, theme: 'auto', voice: 'fable', words: {}, off: [], notes: [] }, (() => { try { return JSON.parse(localStorage.getItem('nebenbei')) || {}; } catch { return {}; } })());
   const save = () => { try { localStorage.setItem('nebenbei', JSON.stringify(S)); } catch { /* private window */ } };
@@ -16,25 +19,29 @@
   const books = {
     all: async () => { try { if (db) return await tx('readonly', s => s.getAll()); } catch { } return [...mem.values()]; },
     get: async id => { try { if (db) return await tx('readonly', s => s.get(id)) || mem.get(id); } catch { } return mem.get(id); },
-    put: async b => { mem.set(b.id, b); try { if (db) await tx('readwrite', s => s.put(b)); } catch { } },
+    put: async b => { mem.set(b.id, b); try { if (db) { await tx('readwrite', s => s.put(b)); return true; } } catch { } return false; },   // false: only kept until the page is closed
     del: async id => { mem.delete(id); try { if (db) await tx('readwrite', s => s.delete(id)); } catch { } }
   };
 
   function theme() {
     const dark = S.theme === 'auto' ? (html.dataset.theme ? html.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches) : S.theme === 'dark';
-    html.dataset.mode = dark ? 'dark' : 'light'; html.style.setProperty('--read', S.size + 'px');
+    html.dataset.mode = dark ? 'dark' : S.theme === 'sepia' ? 'sepia' : 'light'; html.style.setProperty('--read', S.size + 'px');
     document.querySelector('meta[name=theme-color]').content = getComputedStyle(html).getPropertyValue($('read').hidden ? '--gelb' : '--paper').trim();   // the phone's own bar matches the page
   }
   theme(); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', theme);
   new MutationObserver(theme).observe(html, { attributes: true, attributeFilter: ['data-theme'] });
 
-  const data = await (await fetch('words.de-en.json')).json(), W = NB.Weaver(data), words = W.words;
+  let data; try { data = await (await fetch('words.de-en.json')).json(); } catch { $('msg').textContent = 'Nebenbei konnte nicht ganz geladen werden. Prüf deine Verbindung und lade die Seite neu.'; $('msg').hidden = false; return; }
+  const W = NB.Weaver(data), words = W.words;
   const key = id => words[id][0] + '|' + words[id][2], ids = new Map(words.map((w, i) => [w[0] + '|' + w[2], i]));
   const sameEn = new Map(); words.forEach((w, i) => { const k = w[1].toLowerCase(); (sameEn.get(k) || sameEn.set(k, []).get(k)).push(i); });
   const formsOf = id => Object.keys(data.forms).filter(f => data.forms[f].some(x => x[0] === id));
 
   /* ---------- small helpers ---------- */
-  let toastT; const toast = m => { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, 3200); };
+  let toastT; const toast = (m, undo) => {                 // with undo: a button that takes the last step back
+    const t = $('toast'); t.textContent = ''; t.append(el('span', '', m)); t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, undo ? 8000 : 3200);
+    if (undo) { const b = el('button', '', 'Rückgängig'); b.onclick = () => { t.hidden = true; undo(); }; t.append(b); }
+  };
   /* Every word is recorded, so it sounds the same on every device. The device's own voice is only the way out if a recording is missing. */
   const player = new Audio(), packs = new Map(); let sounds = null;
   fetch('voice/index.json').then(r => r.ok ? r.json() : null).then(v => { sounds = v; }).catch(() => { });
@@ -71,7 +78,7 @@
 
   /* ---------- the reading plan of a book ---------- */
   const sig = b => [data.v, words.length, S.level, S.pace, S.off.join(), b.base.length].join('/');
-  async function plan(b) {
+  async function plan(b, tell) {
     if (b.sig === sig(b)) return;
     if (b.intro && b.names) {               // new settings or a new word file: what the reader has met so far stays English
       const [c, p] = b.pos, met = Object.keys(b.intro).filter(i => { const n = b.intro[i]; return n[0] < c || (n[0] === c && n[1] <= p); }).map(i => b.names[i]);
@@ -79,6 +86,7 @@
     }
     const scans = []; let tok = 0, hit = 0;
     for (const c of b.chapters) {
+      if (tell) tell(Math.round(scans.length / b.chapters.length * 100));
       const s = paras(dom(c.html)).map(p => W.scan(textOf(p).t)); scans.push(s);
       c.n = 0; for (const p of s) { c.n += p.count; hit += p.length; } tok += c.n;
       await new Promise(r => setTimeout(r));
@@ -88,23 +96,26 @@
     b.names = Object.fromEntries(Object.keys(b.intro).map(i => [i, key(i)]));
     b.sig = sig(b);
   }
-  async function add(raw) {
+  async function add(raw, tell) {
     const b = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), pos: [0, 0], done: {}, no: [], base: Object.keys(S.words).filter(k => ids.has(k)), ...raw };
     if (!b.chapters.length) throw Object.assign(new Error('In dieser Datei steht kein Text.'), { friendly: true });
-    await plan(b); b.pos[0] = Math.max(0, b.chapters.findIndex(c => c.n > 150));   // skip cover and title page
-    await books.put(b); return b;
+    await plan(b, tell); b.pos[0] = Math.max(0, b.chapters.findIndex(c => c.n > 150));   // skip cover and title page
+    if (!await books.put(b)) b.lost = 1; else if (!b.sample) try { navigator.storage.persist().catch(() => { }); } catch { }   // ask the browser not to clear the shelf
+    return b;
   }
 
   /* ---------- home ---------- */
   const share = b => { let a = 0, t = 0; b.chapters.forEach((c, i) => { t += c.n || 1; if (i < b.pos[0]) a += c.n || 1; }); if (b.end) return 100; return Math.min(99, Math.round((a + (b.frac || 0) * (b.chapters[b.pos[0]]?.n || 0)) / t * 100)); };
+  const goOn = b => { $('go').hidden = false; $('go').lastElementChild.textContent = b.title; $('go').onclick = () => open(b.id); };
   async function home() {
-    store(); document.title = 'Nebenbei'; $('read').hidden = true; $('home').hidden = false; theme(); hideCard(); closeDlg();
+    store(); document.title = 'Nebenbei'; $('read').hidden = true; $('home').hidden = false; theme(); hideCard(); closeDlg(); if (B && !B.end) goOn(B);
     const list = (await books.all()).sort((a, b) => (b.at || 0) - (a.at || 0)); $('shelf').hidden = !list.length; $('books').textContent = '';
+    const last = list.find(b => !b.end); if (last) goOn(last); else $('go').hidden = true; $('pick').classList.toggle('main', !last); $('say').hidden = !!list.length; $('sample').hidden = list.some(b => b.sample);
     list.forEach(b => {
       const li = el('li'), c = el('button', 'cover k' + ([...b.title].reduce((n, x) => n + x.charCodeAt(0), 0) % 3)), p = share(b);
       c.append(el('i', '', b.author), el('b', '', b.title), el('u', '', p ? p + ' % gelesen' : 'Noch nicht begonnen'), el('s')); c.style.setProperty('--p', p + '%');
       c.onclick = () => open(b.id);
-      const d = el('button', 'link', 'Entfernen'); d.onclick = async () => { if (d.dataset.sure) { await books.del(b.id); home(); } else { d.dataset.sure = 1; d.textContent = 'Wirklich entfernen?'; setTimeout(() => { delete d.dataset.sure; d.textContent = 'Entfernen'; }, 4000); } };
+      const d = el('button', 'link', 'Entfernen'); d.setAttribute('aria-describedby', c.id = 'b' + b.id); d.onclick = async () => { if (d.dataset.sure) { await books.del(b.id); home(); } else { d.dataset.sure = 1; d.textContent = 'Wirklich entfernen?'; setTimeout(() => { delete d.dataset.sure; d.textContent = 'Entfernen'; }, 4000); } };
       li.append(c, d); $('books').append(li);
     });
     mine(false);
@@ -116,7 +127,8 @@
     $('notes').hidden = !S.notes.length; $('notesay').textContent = S.notes.length === 1 ? 'Du hast ein Wort notiert, das nicht gepasst hat.' : `Du hast ${S.notes.length} Wörter notiert, die nicht gepasst haben.`;
     $('words').textContent = '';
     off.forEach(k => { const li = el('li'), b = el('button', '', 'Wieder auf Englisch'); b.onclick = () => { S.off = S.off.filter(x => x !== k); save(); mine(full); }; li.append(el('span', '', words[ids.get(k)][0]), b); $('words').append(li); });
-    (full ? met : met.slice(0, 24)).forEach(([k]) => { const w = words[ids.get(k)], li = el('li'), b = el('b', '', w[1]); b.lang = 'en-GB'; li.append(b, el('span', '', w[0])); $('words').append(li); });
+    (full ? met : met.slice(0, 24)).forEach(([k]) => { const w = words[ids.get(k)], li = el('li'), b = el('button', 'w', w[1]); b.lang = 'en-GB'; b.title = 'Anhören'; b.onclick = () => speak(w[1], w[0]); li.append(b, el('span', '', w[0])); $('words').append(li); });
+    const known = met.filter(([, v]) => v.g > v.b).length; $('known').hidden = !known; $('known').textContent = known === 1 ? 'Eines davon hast du beim Üben schon gewusst.' : `${known} davon hast du beim Üben schon gewusst.`;
     $('more').hidden = full || met.length <= 24;
     $('give').hidden = !(GIVE && met.length);   // asked only once a chapter has been read, and never on the reading page
   }
@@ -124,11 +136,11 @@
   if (GIVE) { document.querySelectorAll('[data-give]').forEach(a => { a.href = GIVE; a.target = '_blank'; a.rel = 'noopener noreferrer'; }); $('giveto').textContent = `Öffnet ${new URL(GIVE).hostname}.`; $('givefoot').hidden = false; }
   const noteText = () => S.notes.map(n => `${n.de} → ${n.en}\n   ${n.s}`).join('\n');
   $('copy').onclick = async () => { try { await navigator.clipboard.writeText(noteText()); toast('Liste kopiert.'); } catch { const b = $('copybox'); b.hidden = false; b.value = noteText(); b.focus(); b.select(); } };
-  $('clear').onclick = () => { S.notes = []; save(); mine(false); };
+  $('clear').onclick = () => { const old = S.notes; S.notes = []; save(); mine(false); toast('Liste geleert.', () => { S.notes = [...old, ...S.notes]; save(); mine(false); }); };
   const say = m => { $('msg').textContent = m || ''; $('msg').hidden = !m; };
   async function take(get, btn) {
     const old = btn.textContent; say(''); btn.textContent = 'Wird vorbereitet …';
-    try { const b = await add(await get(n => btn.textContent = `Wird gelesen … ${n} %`)); await open(b.id); } catch (e) { console.error(e); say(e.friendly ? e.message : 'Die Datei lässt sich nicht öffnen. Versuch es mit einem EPUB oder PDF ohne Kopierschutz oder einer TXT-Datei.'); }
+    try { const b = await add(await get(n => btn.textContent = `Wird gelesen … ${n} %`), n => btn.textContent = `Wird vorbereitet … ${n} %`); await open(b.id); if (b.lost) toast('Dein Browser konnte das Buch nicht speichern. Es bleibt nur da, bis du die Seite schließt.'); } catch (e) { console.error(e); say(e.friendly ? e.message : 'Die Datei lässt sich nicht öffnen. Versuch es mit einem EPUB oder PDF ohne Kopierschutz oder einer TXT-Datei.'); }
     btn.textContent = old;
   }
   $('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) take(tell => NB.openBook(f, tell), $('pick')); };
@@ -151,7 +163,7 @@
     B = await books.get(id); if (!B) return home();
     try { await plan(B); } catch (e) { say(e.message); return; }
     B.at = Date.now(); await books.put(B);
-    $('home').hidden = true; $('read').hidden = false; theme(); document.title = B.title;
+    $('home').hidden = true; $('read').hidden = false; $('books').textContent = ''; theme(); document.title = B.title;
     if (location.hash !== '#lesen') { try { history.pushState(null, '', '#lesen'); } catch { location.hash = 'lesen'; } }
     show(...B.pos);
   }
@@ -161,7 +173,8 @@
   const mark = (node, a, b, make) => { const rest = node.splitText(a); rest.splitText(b - a); rest.replaceWith(make(rest.data)); };
   function span(h, isNew) {
     const s = el('span', 'en'); s.lang = 'en-GB'; s.tabIndex = 0; s.setAttribute('role', 'button'); s.dataset.id = h.id; s.dataset.de = h.de; s.dataset.en = h.en;
-    if (isNew) { const r = el('ruby', '', h.en), t = el('rt', '', h.de); t.lang = 'de'; r.append(t); s.append(r); } else s.textContent = h.en;
+    if (isNew) {
+      s.setAttribute('aria-label', `${h.en}, ${h.de}`); const r = el('ruby', '', h.en), t = el('rt', '', h.de); t.lang = 'de'; r.append(t); s.append(r); } else s.textContent = h.en;
     return s;
   }
   /* The place in the book: paragraph, and how far into it (0 to 1). Paragraphs can be several screens long on a phone. */
@@ -196,10 +209,11 @@
     $('where').textContent = c.title ? (B.chapters.length > 1 && /^([IVXLC]+|\d+)\.?$/.test(c.title) ? `${B.title}, ${c.title}` : c.title) : B.chapters.length > 1 ? `${B.title}, Abschnitt ${ci + 1}` : B.title;
     $('prev').disabled = !ci; $('next').textContent = ci + 1 < B.chapters.length ? 'Weiter' : 'Buch beenden';
     const n = train(true); $('train').hidden = !n; $('train').textContent = n === 1 ? 'Ein Wort üben' : n + ' Wörter üben';
-    B.pos = [ci, at || 0, into || 0];
+    B.pos = [ci, at || 0, into || 0]; far();
     goTo(at, into); if (document.fonts) document.fonts.ready.then(() => { if (!$('read').hidden) goTo(B.pos[1], B.pos[2]); });
   }
-  const keep = () => { const [i, f] = place(); B.pos = [B.pos[0], i, f]; B.frac = blocks.length ? (i + f) / blocks.length : 0; };
+  const keep = () => { const [i, f] = place(); B.pos = [B.pos[0], i, f]; B.frac = blocks.length ? (i + f) / blocks.length : 0; far(); };
+  const far = () => html.style.setProperty('--far', share(B) / 100);   // the thin line under the bar
   const store = () => { clearTimeout(scT); if (!$('read').hidden && B) books.put(B); };
   let scT, wide = html.clientWidth; addEventListener('scroll', () => {
     if ($('read').hidden || !B || html.clientWidth !== wide) return; clearTimeout(scT); keep();
@@ -235,7 +249,7 @@
     d.scrollTop = d.scrollHeight; inView();
   }
   if (vv) { vv.addEventListener('resize', keyboard); vv.addEventListener('scroll', keyboard); }
-  function hideCard() { $('card').hidden = true; if ($('dlg').hidden) unwatch(); if (on) on.classList.remove('on'); on = null; }
+  function hideCard() { if (on && $('card').contains(document.activeElement)) on.focus({ preventScroll: true }); $('card').hidden = true; if ($('dlg').hidden) unwatch(); if (on) on.classList.remove('on'); on = null; }
   function head(box, h, close) {
     const r = el('div', 'head'), l = el('div'), w = el('span', 'word', h.en); w.lang = 'en-GB'; l.append(w);
     { const b = el('button', 'say2'); b.innerHTML = EAR; b.setAttribute('aria-label', 'Anhören'); b.onclick = () => speak(h.en, h.de); l.append(' ', b); }
@@ -251,8 +265,14 @@
   function meaning(box, h, live) {
     const w = words[h.id], m = el('p', 'mean', h.de); if (w[0] !== h.de) { m.append(' ', el('small', '', '(' + w[0] + ')')); } box.append(m); if (!live) return;
     const r = el('div', 'row'), a = el('button', 'link', 'Auf Deutsch lassen'), b = el('button', 'link', 'Passt hier nicht');
-    a.onclick = async () => { S.off.push(key(h.id)); toast(`»${w[0]}« bleibt ab jetzt deutsch.`); hideCard(); await replan(); };
-    b.onclick = () => { S.notes.push({ de: h.de, en: h.en, s: (h.s[0] + h.de + h.s[1]).trim() }); save(); B.no.push(h.at); books.put(B); on.replaceWith(h.de); on = null; hideCard(); toast('Notiert. Die Liste steht unter »Deine Wörter«.'); };
+    a.onclick = async () => {
+      const old = [B, B.intro, B.names, B.sig, B.base], k = key(h.id); S.off.push(k); hideCard(); await replan();
+      toast(`»${w[0]}« bleibt ab jetzt deutsch.`, async () => { S.off = S.off.filter(x => x !== k); if (B === old[0]) [, B.intro, B.names, B.sig, B.base] = old; $('read').hidden ? (save(), mine(false)) : await replan(); });
+    };
+    b.onclick = () => {
+      const n = { de: h.de, en: h.en, s: (h.s[0] + h.de + h.s[1]).trim() }, book = B; S.notes.push(n); save(); B.no.push(h.at); books.put(B); on.replaceWith(h.de); on = null; hideCard();
+      toast('Danke, notiert. Die Liste steht unter »Deine Wörter«.', () => { S.notes = S.notes.filter(x => x !== n); save(); book.no = book.no.filter(x => x !== h.at); books.put(book); if ($('read').hidden) mine(false); else if (B === book) { keep(); show(...B.pos); } });
+    };
     r.append(a, b); box.append(r);
   }
   function inView() {                       // the tapped word stays above the card
@@ -260,25 +280,25 @@
     const by = Math.min(r.bottom - top + 60, r.top - LINE);
     if (r.bottom > top - 12 && by > 0) scrollBy({ top: by, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
   }
-  function card(s) {
+  function card(s, keys) {                  // keys: opened from the keyboard, which then goes on inside the card
     const h = s.h; hideCard(); on = s; s.classList.add('on'); const box = $('card'), live = !$('read').hidden; box.textContent = ''; box.hidden = false;
     head(box, h, hideCard);
     if (live && S.ask && !s.told && !h.fresh) {   // a fresh word has its meaning written above it, nothing to ask
       const done = ok => { s.told = 1; const r = rec(h.id); ok ? r.g++ : r.b++; save(); const v = el('p', 'verdict ' + (ok ? 'ok' : 'no'), ok ? 'Richtig.' : 'Nicht ganz.'); box.append(v); meaning(box, h, true); inView(); };
       if (S.mode === 'choose') choices(box, words[h.id][0], others(h.id, 0), done); else typing(box, 'Was heißt das auf Deutsch?', 'de', v => okDe(h.id, h.de, v), done).focus();
     } else meaning(box, h, live);
-    inView(); watch();
+    inView(); watch(); if (keys && !box.contains(document.activeElement)) box.querySelector('.opts .btn,.say2').focus({ preventScroll: true });
   }
   document.addEventListener('click', e => { const s = e.target.closest('.en'); if (s) return s === on ? hideCard() : card(s); if (!$('card').hidden && !$('card').contains(e.target) && e.target.isConnected) hideCard(); });
-  document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('en')) { e.preventDefault(); card(e.target); } if (e.key === 'Escape') { $('dlg').hidden ? hideCard() : closeDlg(); } });
+  document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('en')) { e.preventDefault(); card(e.target, true); } if (e.key === 'Escape') { $('dlg').hidden ? hideCard() : closeDlg(); } });
 
   /* ---------- dialogs ---------- */
   let back = null;
   function dlg(title) {
-    hideCard(); const d = $('dlg'); if (d.hidden) back = document.activeElement; d.textContent = ''; const h = el('div', 'head'), x = el('button', 'x'); x.innerHTML = X; x.setAttribute('aria-label', 'Schließen'); x.onclick = closeDlg; h.append(el('h2', '', title), x); d.append(h);
-    d.setAttribute('aria-label', title); d.hidden = $('veil').hidden = false; d.scrollTop = 0; x.focus({ preventScroll: true }); watch(); return d;
+    hideCard(); $('toast').hidden = true; const d = $('dlg'); if (d.hidden) back = document.activeElement; d.textContent = ''; const h = el('div', 'head'), x = el('button', 'x'); x.innerHTML = X; x.setAttribute('aria-label', 'Schließen'); x.onclick = closeDlg; h.append(el('h2', '', title), x); d.append(h);
+    d.setAttribute('aria-label', title); d.hidden = $('veil').hidden = false; $('home').inert = $('read').inert = true; d.scrollTop = 0; x.focus({ preventScroll: true }); watch(); return d;
   }
-  function closeDlg() { $('dlg').hidden = $('veil').hidden = true; unwatch(); if (back && back.isConnected) back.focus({ preventScroll: true }); back = null; }
+  function closeDlg() { $('dlg').hidden = $('veil').hidden = true; $('home').inert = $('read').inert = false; unwatch(); if (back && back.isConnected) back.focus({ preventScroll: true }); back = null; }
   $('veil').onclick = closeDlg;
   $('toc').onclick = () => { const d = dlg(B.title), l = el('div', 'list'); B.chapters.forEach((c, i) => { const b = el('button', '', c.title || `Abschnitt ${i + 1}`); if (i === B.pos[0]) b.setAttribute('aria-current', 'true'); b.onclick = () => { closeDlg(); B.frac = 0; show(i); books.put(B); }; l.append(b); }); d.append(l); l.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' }); };
 
@@ -295,7 +315,7 @@
     seg(d, 'Antworten', [['choose', 'Auswählen'], ['type', 'Eintippen']], () => S.mode, v => { S.mode = v; save(); });
     seg(d, 'Stimme', [['fable', 'Mann'], ['emma', 'Frau']], () => S.voice, v => { S.voice = v; save(); speak('language', 'Sprache'); });
     seg(d, 'Schriftgröße', [[17, 'Klein'], [19, 'Mittel'], [22, 'Groß'], [26, 'Sehr groß']], () => S.size, v => { const at = place(); S.size = v; save(); theme(); if (!$('read').hidden) goTo(...at); });
-    seg(d, 'Farben', [['auto', 'Wie das Gerät'], ['light', 'Hell'], ['dark', 'Dunkel']], () => S.theme, v => { S.theme = v; save(); theme(); });
+    seg(d, 'Farben', [['auto', 'Auto'], ['light', 'Hell'], ['sepia', 'Sepia'], ['dark', 'Dunkel']], () => S.theme, v => { S.theme = v; save(); theme(); });
   };
 
   /* ---------- practice: the German sentence is shown, the English word is asked for ---------- */
@@ -303,13 +323,13 @@
     const seen = new Set(), list = items.filter(h => h.s[0].length + h.s[1].length > 12 && !seen.has(h.id) && seen.add(h.id));
     list.sort((a, b) => (b.born - a.born) || (rec0(a.id) - rec0(b.id)));
     const set = list.slice(0, 8).sort((a, b) => words[a.id][5] - words[b.id][5]); if (count) return set.length;
-    let i = 0, good = 0;
+    let i = 0, good = 0; const missed = [];
     const step = () => {
       const h = set[i], d = dlg(`Wort ${i + 1} von ${set.length}`), q = el('p', 'quote'); q.lang = 'de'; q.append(h.s[0], el('mark', '', h.de), h.s[1]); d.append(q);
       const done = ok => {
-        const r = rec(h.id); ok ? (r.g++, good++) : r.b++; save();
+        const r = rec(h.id); ok ? (r.g++, good++) : (r.b++, missed.push(h)); save();
         const v = el('p', 'verdict ' + (ok ? 'ok' : 'no'), ok ? 'Richtig: ' : 'Richtig wäre: '), w = el('b', '', h.en); w.lang = 'en-GB'; v.append(w); { const b = el('button', 'say2'); b.innerHTML = EAR; b.setAttribute('aria-label', 'Anhören'); b.onclick = () => speak(h.en, h.de); v.append(' ', b); }
-        const n = el('button', 'btn main', i + 1 < set.length ? 'Nächstes Wort' : 'Fertig'); n.style.marginTop = '14px'; n.onclick = () => { if (++i < set.length) return step(); const e = dlg('Geübt'); e.append(el('p', 'mean', `${good} von ${set.length} richtig.`)); const c = el('button', 'btn main', 'Weiterlesen'); c.style.marginTop = '16px'; c.onclick = closeDlg; e.append(c); c.focus(); }; d.append(v, n); n.focus();
+        const n = el('button', 'btn main', i + 1 < set.length ? 'Nächstes Wort' : 'Fertig'); n.style.marginTop = '14px'; v.id = 'verdict'; n.setAttribute('aria-describedby', 'verdict'); n.onclick = () => { if (++i < set.length) return step(); const e = dlg('Geübt'); e.append(el('p', 'mean', missed.length ? `${good} von ${set.length} gewusst.` : 'Alles gewusst!')); if (missed.length) { e.append(el('p', 'hint', 'Die schau dir noch mal an:')); const l = el('ul', 'missed'); missed.forEach(h => { const li = el('li'), b = el('b', '', h.en); b.lang = 'en-GB'; li.append(b, el('span', '', h.de)); l.append(li); }); e.append(l); } const c = el('button', 'btn main', 'Weiterlesen'); c.style.marginTop = '16px'; c.onclick = closeDlg; e.append(c); c.focus(); }; d.append(v, n); n.focus();
       };
       if (S.mode === 'choose') choices(d, h.en.toLowerCase() === words[h.id][1].toLowerCase() ? words[h.id][1] : h.en, others(h.id, 1), done);
       else { typing(d, 'Auf Englisch', 'en', v => okEn(h.id, h.en, v), done).focus(); const t = el('button', 'link', 'Tipp'); t.onclick = () => { t.replaceWith(el('p', 'hint', `Beginnt mit »${h.en.slice(0, 1).toLowerCase()}« und hat ${h.en.replace(/ /g, '').length} Buchstaben.`)); }; d.append(t); }
@@ -323,5 +343,6 @@
   { const d = $('demo'), t = d.textContent, hs = W.scan(t); let o = 0; d.textContent = ''; hs.forEach(h => { d.append(t.slice(o, h.a)); const s = span(h, false); s.h = h; d.append(s); o = h.b; }); d.append(t.slice(o)); }
   try { if (location.hash) history.replaceState(null, '', location.pathname + location.search); } catch { }
   await home();
+  $('install').firstElementChild.onclick = () => { if (offer) offer.prompt(); offer = null; $('install').hidden = true; };
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
 })();
