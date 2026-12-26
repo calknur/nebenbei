@@ -85,6 +85,16 @@ Claude's calls, 23 Dec 2026, easy to change: "Rock" turns into "skirt" only next
 
 Claude's calls, 26 Dec 2026: a few common words are only swapped where the sentence proves the meaning. "groß" is "big" only before things and animals (`BIG` in `weave.js`), because "große Freude" is great. "sah" needs something that is seen, otherwise it is "looked" or "seemed". "ging" needs a place, because clocks and shops "gehen" too. "suchte" needs "nach". "Prüfung" is an exam only near a school.
 
+Claude's calls, second round of 26 Dec 2026, aimed at the causes behind groups of wrong swaps:
+
+- Verbs of moving and being somewhere (`PLACED`) are only swapped when every "where" in their clause is a real place, thing or person (`SOLID`) or a time (`WHEN`): "kam ins Haus", not "kam in Fahrt". A place missing from `SOLID` costs a swap, never a mistake, so add it when you miss it.
+- A noun right after "in", "auf", "unter", "außer" or "zu" without an article stays German ("in Fahrt", "außer Atem"), unless it is in `BARE`.
+- `only` in `cues.js`: adjectives with many meanings ("schön", "hoch", "stark", "hell") turn English only before the nouns listed there.
+- Some words have a second English form, always one that is already recorded: "sagen" with a person is "tell", "sprach er: »…«" is "said", "richtig" is "right" except for answers, "Werkzeug" without an article is "tools".
+- A verb's particle, "kennen" for "lernen", and what a phrase in `cues.js` asks for are looked for behind a clause in between.
+
+On text nobody had tuned on, wrong and awkward swaps are still well above the goal of 2 per 10 pages. What is left is mostly one of a kind: a word in a sense no line covers yet.
+
 Also Claude's call, 24 Dec 2026: with "Erst fragen" on, a word that is new in this spot is explained and not asked, because its German meaning already stands above it.
 
 **Something on the reading page.** Most readers hold a phone, so look at it at 320 and 360 pixels, turned sideways, dark, and in "Sehr groß". What to keep:
@@ -112,7 +122,7 @@ Never enter a name before the account exists: somebody else could register it an
 
 ## Tests
 
-    node tests/weave.test.js                 # over 700 sentences with traps, 1 second
+    node tests/weave.test.js                 # over 850 sentences with traps, 1 second
     python3 tests/app_test.py [folder]       # clicks through the app in Chrome, then what only a phone does, then every screen from 320 to 1400 pixels in every colour and offline, 2 minutes, saves screenshots
     python3 tests/pdf_test.py                # the sample book as PDF in 5 layouts, word for word
     python3 tests/pdf_test.py my.pdf         # what the import makes of a file of yours
