@@ -7,7 +7,7 @@
   async function unzip(buf) {
     const v = new DataView(buf), n = buf.byteLength; let e = n - 22;
     while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
-    if (e < 0) throw err('Die Datei ist beschädigt oder kein EPUB.');
+    if (e < 0) throw err('Diese Datei ist beschädigt. Lad sie noch einmal herunter oder nimm das Buch in einem anderen Format.');
     let p = v.getUint32(e + 16, true); const count = v.getUint16(e + 10, true), files = new Map();
     for (let i = 0; i < count && v.getUint32(p, true) === 0x02014b50; i++) {
       const m = v.getUint16(p + 10, true), cs = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true),
@@ -60,7 +60,8 @@
     const z = await unzip(buf), enc = await z.text('META-INF/encryption.xml');
     if (enc && all(xml(enc), 'EncryptionMethod').some(m => !/idpf\.org\/2008\/embedding|ns\.adobe\.com\/pdf\/enc#RC/.test(m.getAttribute('Algorithm') || '')))
       throw err('Dieses Buch hat einen Kopierschutz und lässt sich hier nicht öffnen. EPUBs ohne Kopierschutz oder mit Wasserzeichen funktionieren.');
-    const con = await z.text('META-INF/container.xml'); if (!con) throw err('Die Datei ist kein EPUB.');
+    if (z.files.has('word/document.xml') || z.files.has('content.xml')) throw err('Textdokumente aus Word oder LibreOffice gehen nicht direkt. Speichere sie als PDF, oder kopier den Text und nimm »Text einfügen«.');
+    const con = await z.text('META-INF/container.xml'); if (!con) throw err('In dieser Datei steckt kein Buch. Nimm ein EPUB, PDF, TXT oder HTML.');
     const opfPath = all(xml(con), 'rootfile')[0].getAttribute('full-path'), dir = opfPath.replace(/[^/]*$/, ''), opf = xml(await z.text(opfPath));
     const first = t => { const e = all(opf, t)[0]; return e ? e.textContent.trim() : ''; };
     const man = new Map(all(opf, 'item').map(i => [i.getAttribute('id'), { p: join(dir, i.getAttribute('href') || ''), t: i.getAttribute('media-type') || '', r: i.getAttribute('properties') || '' }]));
@@ -85,7 +86,10 @@
   }
 
   const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-  function decode(buf) { try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch { return td('windows-1252').decode(buf); } }
+  function decode(buf) {
+    const h = new Uint8Array(buf, 0, Math.min(2, buf.byteLength)); if (h[0] === 0xff && h[1] === 0xfe) return td('utf-16le').decode(buf); if (h[0] === 0xfe && h[1] === 0xff) return td('utf-16be').decode(buf);   // "Unicode" in old Windows editors
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch { return td('windows-1252').decode(buf); }
+  }
   /* plain text: blank lines separate paragraphs; where the lines are long, every line is one */
   function fromText(text, name) {
     const s = text.replace(/\r\n?/g, '\n').replace(/\u00ad/g, ''), one = p => p.replace(/\s+/g, ' ').trim();
@@ -104,9 +108,12 @@
   }
   async function open(file, tell) {
     const buf = await file.arrayBuffer(), name = file.name.replace(/\.[^.]+$/, ''), head = new Uint8Array(buf, 0, Math.min(4, buf.byteLength));
+    if (!buf.byteLength) throw err('Diese Datei ist leer.');
     if (head[0] === 0x50 && head[1] === 0x4b) return epub(buf);
     if (head[0] === 0x25 && head[1] === 0x50) return root.NB.openPdf(buf, name, tell);
     if (/\.(azw3?|mobi|kfx|prc)$/i.test(file.name)) throw err('Kindle-Dateien gehen nicht. Nimm das Buch als EPUB, PDF oder TXT.');
+    if (head[0] === 0xd0 && head[1] === 0xcf || head[0] === 0x7b && head[1] === 0x5c) throw err('Textdokumente aus Word gehen nicht direkt. Speichere sie als PDF, oder kopier den Text und nimm »Text einfügen«.');
+    if (/[\0-\x08]/.test(decode(buf).slice(0, 4000))) throw err('In dieser Datei steht kein lesbarer Text. Nimm ein EPUB, PDF, TXT oder HTML.');
     return /\.x?html?$/i.test(file.name) ? page(buf, name) : fromText(decode(buf), name);
   }
   root.NB = Object.assign(root.NB || {}, { openBook: open, fromText });
